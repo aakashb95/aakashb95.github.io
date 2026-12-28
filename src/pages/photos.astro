@@ -1,0 +1,76 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+// Drop a photo into src/assets/photos/ and it shows up here, newest file name first.
+// The file name becomes the caption, so "2026-10-sf-hills.jpg" reads "sf hills".
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/photos/*.{jpg,jpeg,png,webp,avif}", {
+  eager: true,
+});
+const photos = Object.entries(files)
+  .sort(([a], [b]) => b.localeCompare(a))
+  .map(([path, file]) => ({
+    image: file.default,
+    caption: path
+      .split("/")
+      .pop()!
+      .replace(/\.\w+$/, "")
+      .replace(/^[\d-]+/, "")
+      .replace(/[-_]+/g, " ")
+      .trim(),
+  }));
+---
+
+<BaseLayout title="photos" description="A few photos I like.">
+  <header class="page-header">
+    <h1>photos</h1>
+    <p>A few photos I like.</p>
+  </header>
+  <div class="photo-grid">
+    {
+      photos.length === 0
+        ? import.meta.env.DEV && [1, 2, 3, 4, 5, 6].map(() => <div class="photo-placeholder">photo goes here</div>)
+        : photos.map((photo) => (
+            <figure>
+              <Image src={photo.image} alt={photo.caption} widths={[480, 960]} sizes="(min-width: 720px) 33vw, 100vw" />
+              {photo.caption && <figcaption>{photo.caption}</figcaption>}
+            </figure>
+          ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 1rem;
+    padding-bottom: 4rem;
+  }
+
+  .photo-grid figure {
+    margin: 0;
+  }
+
+  .photo-grid img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  .photo-grid figcaption {
+    margin-top: 0.35rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .photo-placeholder {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>

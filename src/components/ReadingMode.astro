@@ -1,0 +1,105 @@
+---
+// Put this at the top of a post. "Read" shows the full essay. "Skim" fades every
+// word except the ones marked ==like this==. "Play" keeps only headings, <Tldr>
+// lines, maps and photos. A ?mode=skim or ?mode=play link opens in that mode.
+---
+
+<script is:inline>
+  (() => {
+    const fromLink = new URLSearchParams(location.search).get("mode");
+    let mode = fromLink;
+    const modes = ["read", "skim", "play"];
+    if (!modes.includes(mode)) {
+      try {
+        mode = localStorage.getItem("reading-mode");
+      } catch {}
+    }
+    document.documentElement.dataset.readingMode = modes.includes(mode) ? mode : "read";
+  })();
+</script>
+
+<div class="reading-mode" role="group" aria-label="How to view this post">
+  <button type="button" data-mode="read">Read</button>
+  <button type="button" data-mode="skim">Skim</button>
+  <button type="button" data-mode="play">Play</button>
+</div>
+
+<style is:global>
+  .reading-mode {
+    display: inline-flex;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .reading-mode button {
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .reading-mode button[aria-pressed="true"] {
+    background: var(--code);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  html[data-reading-mode="play"] .prose > :not(h2, .reading-mode, .tldr, .size-compare, .photo-slot) {
+    display: none;
+  }
+
+  html:not([data-reading-mode="play"]) .tldr {
+    display: none;
+  }
+
+  /* Marked words read as normal text until Skim mode. */
+  .prose mark.gist {
+    background: none;
+    color: inherit;
+  }
+
+  html[data-reading-mode="skim"] .prose > :is(p, ul, ol, blockquote) {
+    color: color-mix(in srgb, var(--text) 30%, var(--background));
+    transition: color 0.2s;
+  }
+
+  html[data-reading-mode="skim"] .prose > :is(p, ul, ol, blockquote) a {
+    color: inherit;
+  }
+
+  html[data-reading-mode="skim"] .prose mark.gist {
+    color: var(--text);
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>(".reading-mode [data-mode]")];
+
+  const sync = () =>
+    buttons.forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.dataset.mode === root.dataset.readingMode))
+    );
+
+  buttons.forEach((button) =>
+    button.addEventListener("click", () => {
+      const mode = button.dataset.mode ?? "read";
+      root.dataset.readingMode = mode;
+      try {
+        localStorage.setItem("reading-mode", mode);
+      } catch {}
+      const url = new URL(location.href);
+      url.searchParams.set("mode", mode);
+      history.replaceState(null, "", url);
+      sync();
+    })
+  );
+
+  sync();
+</script>
