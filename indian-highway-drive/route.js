@@ -1,9 +1,9 @@
 // Road features are anchored to distance, independently of frame rate and traffic.
 export const interval = 1500;
-export const worksLength = 206;
+export const worksLength = 104;
 export const lanes = [-1, 0, 1];
 export const laneWidth = 3.65;
-export const serviceCenter = -1.75;
+export const shoulderWidth = 2.7;
 export const playerHalfWidth = 0.91;
 export const taper = 48;
 export const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
@@ -35,9 +35,9 @@ export function section(seed, index) {
   const rumblers = [base + 130 + r() * 55, works - 115 - r() * 25, opening - 100 - r() * 22, opening - 38, base + 1210];
   if (r() < 0.6) rumblers.push(works + worksLength + 96);
 
-  const holes = Array.from({ length: 17 + Math.floor(r() * 13) }, (_, i) => ({
+  const holes = Array.from({ length: 9 + Math.floor(r() * 7) }, (_, i) => ({
     z: works + 12 + r() * (worksLength - 24),
-    x: serviceCenter + (i % 2 ? -0.83 : 0.83) + (r() - 0.5) * 1.1,
+    x: (i % 2 ? -0.83 : 0.83) + (r() - 0.5) * 1.1,
     w: 0.32 + r() * 0.65,
     l: 0.34 + r() * 0.75,
     depth: 0.035 + r() * 0.066,
@@ -76,7 +76,7 @@ export function surface(section, distance) {
 
 // Start and end of each lateral shift, in metres relative to the roadworks.
 // The road shader reads these same coordinates.
-export const diversion = [-122, 0, worksLength, worksLength + 124];
+export const diversion = [-78, 0, worksLength, worksLength + 78];
 export const displacement = 9.2;
 export function roadOffset(area, distance) {
   const d = distance - area.works;
@@ -92,7 +92,7 @@ export function wallOffset(area, distance, side) {
     const walls = smooth((local - 1239) / 17) * smooth((1442 - local) / 17);
     if (walls > 0) return edge - (edge - 4.84) * walls;
   }
-  const narrow = area.serviceWidth / 2 + side * serviceCenter - playerHalfWidth;
+  const narrow = area.serviceWidth / 2 + (side < 0 ? shoulderWidth : 0) - playerHalfWidth;
   const blend = smooth((d + taper) / taper) * smooth((worksLength + taper - d) / taper);
   return edge + (narrow - edge) * blend;
 }

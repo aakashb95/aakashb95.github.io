@@ -1,4 +1,4 @@
-import { clamp, wallOffset, roadOffset, playerHalfWidth as halfWidth } from "./route.js";
+import { clamp, wallOffset, playerHalfWidth as halfWidth } from "./route.js";
 
 export const trailerLength = 7.6,
   hitch = 1.2,
@@ -193,7 +193,7 @@ export function barriers(s) {
   for (const side of [-1, 1]) {
     const limit = wallOffset(s.area, nose, side);
     if (s.x * side <= limit) continue;
-    const edge = (z) => wallOffset(s.area, z, side) + side * roadOffset(s.area, z);
+    const edge = (z) => wallOffset(s.area, z, side);
     const slope = (edge(nose + 0.1) - edge(nose - 0.1)) / 0.2;
     const scale = 1 / Math.hypot(1, slope),
       nx = -side * scale,

@@ -10,7 +10,8 @@ import {
   laneWidth,
   wallOffset,
   playerHalfWidth,
-  serviceCenter,
+  shoulderWidth,
+  diversion,
 } from "./route.js";
 
 function run(s, seconds, gas = false, brake = false, input = 0) {
@@ -91,23 +92,74 @@ test("both cane trailers have solid sides and follow the tow vehicle in order", 
   assert.ok(cane.x < cane.frontHitch && cane.frontHitch < cane.rearHitch);
 });
 
-test("there is no merge assist before the striped barrier", () => {
+function emptyRoad() {
   const s = initial(4);
   s.traffic = [];
-  s.nextPack = Infinity;
-  s.distance = s.area.works - 74;
-  s.x = 1.55;
-  s.events.add("0queue");
-  const start = s.x + roadOffset(s.area, s.distance);
+  s.nextPack = s.nextFollower = Infinity;
+  s.events.add("0queue").add("0wrong").add("0turn");
+  return s;
+}
+
+test("neutral steering holds the same line on the highway, diversion and rejoin", () => {
+  assert.ok(diversion[3] - diversion[0] <= 260);
+  for (const x of [-laneWidth, -0.6, 0, 0.6]) {
+    const s = emptyRoad();
+    s.x = x;
+    while (s.distance < s.area.works + diversion[3] + 100 && s.time < 40) {
+      step(s, 1 / 120, true, false);
+      assert.equal(s.x, x);
+      assert.equal(s.vx, 0);
+    }
+    assert.ok(s.distance > s.area.works + diversion[3]);
+    assert.equal(s.incidents, 0);
+  }
+});
+
+test("left and right inputs travel equally far and settle promptly after release", () => {
+  const left = emptyRoad(),
+    right = emptyRoad();
+  for (const s of [left, right]) {
+    run(s, 0.65, true, false, s === left ? -1 : 1);
+    const release = s.x;
+    run(s, 0.5);
+    assert.ok(Math.abs(s.x - release) < 0.25);
+    assert.ok(Math.abs(s.vx) < 0.001);
+  }
+  assert.equal(left.x, -right.x);
+});
+
+test("the closing right lane still leads into the barrier without steering", () => {
+  const s = emptyRoad();
+  s.distance = s.area.works - 86;
+  s.x = laneWidth;
   run(s, 1.5, true);
-  assert.ok(s.x > 2.5);
-  assert.ok(Math.abs(s.x + roadOffset(s.area, s.distance) - start) < 0.001);
+  assert.equal(s.x, laneWidth);
   assert.equal(s.incidents, 0);
-  run(s, 3.5, true);
+  run(s, 3, true);
   assert.ok(s.incidents > 0);
-  assert.ok(s.x <= 0.77);
+  assert.ok(s.x <= s.area.serviceWidth / 2 - playerHalfWidth);
   assert.equal(s.posted, 30);
 });
+
+test("a driver can pass both cane trailers and return before the narrowest diversion ends", () => {
+  const s = emptyRoad();
+  const cane = initial(1).traffic[1];
+  s.traffic.push(cane);
+  s.area.serviceWidth = 1.25 * laneWidth;
+  s.distance = s.area.works - 12;
+  s.speed = 19;
+  cane.gap = 16;
+  run(s, 0.8, false, false, -1);
+  run(s, 3, true);
+  assert.ok(s.x < -s.area.serviceWidth / 2);
+  assert.equal(s.passes, 1);
+  run(s, 0.8, false, false, 1);
+  run(s, 0.5);
+  assert.ok(Math.abs(s.x) < 0.5);
+  assert.ok(s.distance < s.area.works + worksLength);
+  assert.equal(s.incidents, 0);
+});
+
 test("the turning rider crosses the divider at the opening and heads back", () => {
   const s = initial(7);
   s.distance = s.area.opening - 80;
@@ -150,7 +202,13 @@ test("ten five-minute drives keep running even through repeated impacts", () => 
       }
     }
     assert.ok(s.distance > 3000 && s.passes > 15 && s.incidents > 0);
-    assert.deepEqual(events, new Set(["turn", "queue", "jumper", "wrong", "overtake"]));
+    const expected = new Set(["turn", "queue", "wrong", "overtake"]);
+    // Only expect a queue jumper on drives that reach a scheduled one.
+    for (let i = 0; i <= s.area.index; i++) {
+      const area = section(seed, i);
+      if (area.jumper && (i < s.area.index || s.events.has(i + "queue"))) expected.add("jumper");
+    }
+    assert.deepEqual(events, expected);
   }
 });
 
@@ -365,17 +423,17 @@ test("a driver cuts across the player between two lorries only when the car fits
     } else assert.equal(hatch.x, laneWidth);
   }
 });
-test("the clear width between the barriers matches the service road and widens at both ends", () => {
+test("the barriers leave a passing shoulder beside the narrow service lane and flare at both ends", () => {
   const widths = new Set();
   for (let i = 0; i < 64; i++) {
     const a = section(431, i);
     const width = (d) => wallOffset(a, a.works + d, 1) + wallOffset(a, a.works + d, -1) + 2 * playerHalfWidth;
     widths.add(a.serviceWidth.toFixed(2));
     assert.ok(a.serviceWidth / laneWidth >= 1.25 && a.serviceWidth / laneWidth <= 1.5);
-    for (const d of [0, 50, worksLength]) assert.ok(Math.abs(width(d) - a.serviceWidth) < 1e-6);
+    for (const d of [0, 50, worksLength]) assert.ok(Math.abs(width(d) - shoulderWidth - a.serviceWidth) < 1e-6);
     assert.ok(width(-60) > width(-20) && width(-20) > width(0));
     assert.ok(width(worksLength + 20) > width(worksLength));
-    assert.ok(a.holes.every((h) => Math.abs(h.x - serviceCenter) < a.serviceWidth / 2));
+    assert.ok(a.holes.every((h) => Math.abs(h.x) < a.serviceWidth / 2));
   }
   assert.ok(widths.size > 25);
 });
@@ -398,7 +456,7 @@ test("traffic from multiple lanes queues in the diversion before returning to it
     const d = s.distance + car.gap - s.area.works;
     if (d > 12 && d < worksLength - 60) {
       queued = true;
-      for (const v of [truck, car]) assert.ok(Math.abs(v.x - serviceCenter) + v.width / 2 < s.area.serviceWidth / 2);
+      for (const v of [truck, car]) assert.ok(Math.abs(v.x) + v.width / 2 < s.area.serviceWidth / 2);
       assert.ok(car.gap + car.length < truck.gap);
     }
     if (d > worksLength + 90) break;

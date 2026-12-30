@@ -25,7 +25,8 @@ export async function cockpit(renderer) {
     damageDraw = damage(dash);
   const wheel = new T.Group();
   scene.add(wheel);
-  wheel.position.set(995, -214, 253);
+  const wheelCenter = 995;
+  wheel.position.set(wheelCenter, -214, 253);
   const light = new T.DirectionalLight(0xffecd5, 2.85);
   light.position.set(-1, 0.84, -0.16);
   scene.add(light, new T.HemisphereLight(0xddeaff, 0x655441, 1.7));
@@ -87,6 +88,7 @@ export async function cockpit(renderer) {
     camera.bottom = ((1 - inset) * 941) / height;
     camera.top = camera.bottom + (h * 941) / height;
     camera.updateProjectionMatrix();
+    return (wheelCenter - camera.left) * scale;
   }
   const overlay = document.getElementById("cockpit");
   return {
@@ -98,7 +100,7 @@ export async function cockpit(renderer) {
       const rise = shake * 5;
       dash.position.x = 836 + offset / scale;
       dash.position.y = 470.5 - rise;
-      wheel.position.x = 995 + (offset * 0.48) / scale;
+      wheel.position.x = wheelCenter + (offset * 0.48) / scale;
       wheel.position.y = -214 - rise * 0.62;
       wheel.rotation.z = -s.wheel * 0.73;
       const dim = 1 - shadow * 0.66;

@@ -13,7 +13,7 @@ Press Space to start, pause or resume. On a phone, landscape gives you a wider v
 
 The three mirrors show traffic behind you. Faster cars can pull out and pass you. Hold a steering key to signal a lane change. The green arrow flashes at least three times and ticks when sound is on. A quick tap makes a small correction without signalling.
 
-Expect stretches of open road between groups of trucks, buses, goods tempos, motorcycles, hatchbacks and taxis. Other drivers can cut in front of you when two trucks leave a gap. Traffic queues on the service roads, which vary from 1.25 to 1.5 lanes wide. Vehicles spread out again when the highway opens up.
+Expect stretches of open road between groups of trucks, buses, goods tempos, motorcycles, hatchbacks and taxis. Other drivers can cut in front of you when two trucks leave a gap. Traffic queues on the service roads, which vary from 1.25 to 1.5 lanes wide. Each diversion runs for 260 metres including the bends. You can use the lighter gravel shoulder on the left to pass a queue. Vehicles spread out again when the highway opens up.
 
 The map follows your position on the road. The blue line takes you left around construction and back to the highway. The dashed orange line marks the closed section. Watch for potholes and rumble strips near junctions.
 

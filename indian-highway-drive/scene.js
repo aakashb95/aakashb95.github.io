@@ -6,6 +6,7 @@ import { fleet } from "./models.js";
 import { cockpit } from "./cockpit.js";
 import {
   playerHalfWidth,
+  shoulderWidth,
   taper,
   curvature,
   stripPitch,
@@ -120,7 +121,7 @@ function roadSurface() {
 
 // Bend the entire scene along the same road centreline in camera-relative metres.
 // Instanced scenery, vehicles and lane markings use the same displacement.
-const bypass = { value: new T.Vector2(0, 0) };
+const bypass = { value: new T.Vector3() };
 const bend = { value: 0 };
 function material(options, fixed = false) {
   const mat = new T.MeshBasicMaterial(options);
@@ -130,7 +131,7 @@ function material(options, fixed = false) {
     shader.uniforms.bend = bend;
     shader.uniforms.bypass = bypass;
     shader.vertexShader =
-      "uniform float bend;uniform vec2 bypass;uniform vec4 shiftBounds;\n" +
+      "uniform float bend;uniform vec3 bypass;uniform vec4 shiftBounds;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         T.ShaderChunk.project_vertex.replace(
@@ -144,7 +145,7 @@ function material(options, fixed = false) {
         #ifdef MAINLINE
           offset=0.;
         #endif
-        mvPosition.x += bypass.y*(offset-centre);
+        mvPosition.x += bypass.y*(offset-centre) + bypass.z * mvPosition.z;
         mvPosition = viewMatrix * mvPosition;
       `
         )
@@ -267,7 +268,7 @@ function roadside(parent, plants, area) {
       if (
         sign > 0 &&
         (Math.abs(z + area.base - area.opening) < 17 ||
-          (z + area.base > area.works - 65 && z + area.base < area.works + 265))
+          (z + area.base > area.works - 65 && z + area.base < area.works + worksLength + 59))
       )
         continue;
       if (!temporaryRail) {
@@ -504,7 +505,30 @@ function muddyRoad() {
     }
   });
   map.wrapT = T.RepeatWrapping;
-  map.repeat.y = 11;
+  map.repeat.y = (worksLength + 48) / 23;
+  return map;
+}
+// Lighter compacted gravel, with wheel tracks and a ragged edge against the mud.
+function shoulderTexture() {
+  const map = paint(192, 768, (ctx, w, h) => {
+    const pixels = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const drift = 3 * Math.sin((2 * Math.PI * y) / h);
+      for (let x = 0; x < w; x++) {
+        const track = (Math.abs(x - w / 2 + drift) - 52) / 12;
+        const shade = (random() + random() - 1) * 79 - 32 * Math.exp(-track * track);
+        const i = 4 * (x + w * y);
+        pixels.data[i] = 179 + shade;
+        pixels.data[i + 1] = 146 + shade;
+        pixels.data[i + 2] = 109 + shade;
+        pixels.data[i + 3] = 255 * smooth((w - x + drift - random() * 6) / 14);
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+  });
+  map.wrapT = T.RepeatWrapping;
+  map.repeat.y = (worksLength + 48) / 11;
+  map.anisotropy = 4;
   return map;
 }
 function construction(parent, area, art) {
@@ -521,6 +545,15 @@ function construction(parent, area, art) {
     -worksLength / 2
   );
   mud.rotation.x = -Math.PI / 2;
+  const shoulder = mesh(
+    site,
+    new T.PlaneGeometry(shoulderWidth, worksLength + 48, 1, 96),
+    material({ map: art.shoulder, alphaTest: 0.5 }),
+    -(area.serviceWidth + shoulderWidth) / 2,
+    0.012,
+    -worksLength / 2
+  );
+  shoulder.rotation.x = -Math.PI / 2;
   // Use the same edge coordinates for the player, walls and entry cones.
   const edge = (sign, d) => sign * (wallOffset(area, area.works + d, sign) + playerHalfWidth);
   const concrete = [],
@@ -571,12 +604,12 @@ function construction(parent, area, art) {
     box(site, x, 1, z, 0.09, 2, 0.09, 0x595149);
     plane(site, art.chevron, x, 1.72, z + 0.06, 1.18, 1.18).scale.x = -1;
   }
-  for (let i = 0; i < 6; i++) {
-    const x = edge(side, i * 36) + 0.48;
-    box(site, x, 1.3, -i * 36, 0.08, 1.1, 0.08, 0x6e6659);
-    plane(site, art.chevron, x, 1.64, -i * 36 + 0.07, 1, 1, { side: T.DoubleSide }).scale.x = side;
+  for (let d = 0; d < worksLength; d += 30) {
+    const x = edge(side, d) + 0.48;
+    box(site, x, 1.3, -d, 0.08, 1.1, 0.08, 0x6e6659);
+    plane(site, art.chevron, x, 1.64, -d + 0.07, 1, 1, { side: T.DoubleSide }).scale.x = side;
   }
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i * 20 + 9 < worksLength; i++) {
     const type = ["gravel", "excavator", "gravel", "tipper", "gravel"][i % 5];
     const machine = art.build(type);
     machine.position.set(side * 4.7, 0, -i * 20 - 9);
@@ -585,7 +618,7 @@ function construction(parent, area, art) {
     site.add(machine);
   }
   if (area.flyover) {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i * 29 + 18 <= worksLength; i++) {
       const z = -18 - i * 29,
         x = side * 6.2;
       const pier = box(site, x, 3.25, z, 2.15, 6.5, 2.32, 0xdfdacc);
@@ -594,7 +627,7 @@ function construction(parent, area, art) {
       box(site, x - side * 1.085, 3.28, z, 0.03, 6.4, 1.6, 0xb5afa6).material.map = art.cement;
       for (let j = 0; j < 8; j++) box(site, x - 1.05 + j * 0.3, 8.14, z, 0.035, 1.4, 0.035, 0x715445);
     }
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; (i + 1) * 29 + 18 <= worksLength; i++)
       box(site, side * 6.2, 8.3, -32.5 - i * 29, 6.5, 1.55, 29.1, 0xc8bfb3).material.map = art.cement;
   }
 }
@@ -863,6 +896,7 @@ export async function createWorld(canvas) {
     }),
     ...makeSigns(),
     mud: muddyRoad(),
+    shoulder: shoulderTexture(),
     build,
   };
   art.mud.anisotropy = 4;
@@ -898,7 +932,10 @@ export async function createWorld(canvas) {
         removeSection(scene, g);
         sections.delete(n);
       }
-    bypass.value.set(s.distance - s.area.works, -s.area.closed * displacement);
+    // Face along the local road so the bend passes under the car without
+    // the lane markings sliding sideways. Mirrors use the same projection.
+    const slope = (roadOffset(s.area, s.distance + 6) - roadOffset(s.area, s.distance - 6)) / 12;
+    bypass.value.set(s.distance - s.area.works, -s.area.closed * displacement, slope);
   }
   const rear = mirrors(renderer, scene, hills);
   const moveCars = oncoming(scene, asphalt, build);
@@ -908,7 +945,7 @@ export async function createWorld(canvas) {
       h = innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4, 2050 / w));
     renderer.setSize(w, h, false);
-    interior.resize(w, h);
+    const wheelX = interior.resize(w, h);
     rear.resize(w, h);
     // Skip the part of the road always covered by the opaque dashboard.
     const covered = Math.floor(Math.min(h * 0.29, w * 0.32));
@@ -917,10 +954,10 @@ export async function createWorld(canvas) {
     focal = Math.min(0.92 * w, 1.1 * h);
     horizon = h * (w < h ? 0.495 : 0.447);
     camera.fov = (2 * Math.atan((0.5 * h) / focal) * 180) / Math.PI;
-    camera.setViewOffset(w, h, 0, h * 0.5 - horizon, w, h);
+    camera.setViewOffset(w, h, w * 0.5 - wheelX, h * 0.5 - horizon, w, h);
     camera.updateProjectionMatrix();
     const { position, uv } = sky.geometry.attributes;
-    const span = w * (w < h ? 1.57 : 1.31);
+    const span = w * (w < h ? 1.83 : 1.62);
     for (let i = 0; i < position.count; i++) {
       const slope = ((uv.getX(i) - 0.5) * span) / focal;
       const depth = 194 / Math.hypot(1, slope);
@@ -947,7 +984,7 @@ export async function createWorld(canvas) {
       }
     }
     camera.position.set(
-      s.x + 0.17 + flick * 0.063,
+      s.x + 0.34 + flick * 0.063,
       1.53 + bump + shake * 0.076 + (0.004 + s.mud * 0.014) * Math.sin(s.distance * 1.33),
       0
     );

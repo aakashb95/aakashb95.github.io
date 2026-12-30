@@ -1,5 +1,5 @@
 import {
-  serviceCenter,
+  taper,
   heightAt,
   roadOffset,
   laneWidth,
@@ -13,6 +13,7 @@ import {
 } from "./route.js";
 import { back, trailerLength, hitch, rigLength, settle, contact, barriers } from "./collision.js";
 export { rigLength } from "./collision.js";
+const mergeDistance = 125;
 const dimensions = {
   bike: [0.85, 2, "bike"],
   cane: [2.84, rigLength, "sugarcane tractor"],
@@ -60,7 +61,7 @@ function spawn(s, kind, lane, gap, kmh, event = "") {
   const zone = pos >= s.next.base ? s.next : s.area;
   const d = pos - zone.works;
   if (d > -85 - length && d < worksLength + 40) {
-    const tx = kind === "wrong" ? serviceCenter - zone.serviceWidth / 2 + 1.02 : serviceCenter;
+    const tx = kind === "wrong" ? 1.02 - zone.serviceWidth / 2 : 0;
     v.x = v.frontHitch = v.rearHitch = tx;
     if (kind !== "wrong") v.speed = Math.min(v.speed, 8.6);
   }
@@ -158,7 +159,7 @@ function addPack(s, ahead = 251) {
   const pair = count > 1 && r() < 0.34;
   const room = (lane, gap, length) => {
     const d = s.distance + gap - s.area.works;
-    const funnel = d > -157 - length && d < worksLength + 55;
+    const funnel = d > -mergeDistance - length && d < worksLength + 55;
     return !s.traffic.some(
       (v) => (funnel || v.lane === lane) && v.gap < gap + length + 12 && v.gap + v.length > gap - 13
     );
@@ -195,10 +196,14 @@ function trigger(s, area) {
     const count = 1 + Math.floor(s.rand() * 3);
     for (let i = 0; i < count; i++) {
       const gap = d + 18 - i * 24;
-      if (!s.traffic.some((v) => Math.abs(v.gap - gap) < 30)) {
-        const v = spawn(s, ["cane", "truck", "tempo", "bus"][Math.floor(s.rand() * 4)], queueLane, gap, 21, "queue");
-        v.cruise = 16;
+      // Use traffic already approaching the bottleneck when the slot is occupied.
+      const nearby = s.traffic.find((v) => Math.abs(v.gap - gap) < 30);
+      if (nearby) {
+        if (!nearby.event) nearby.event = "queue";
+        continue;
       }
+      const v = spawn(s, ["cane", "truck", "tempo", "bus"][Math.floor(s.rand() * 4)], queueLane, gap, 21, "queue");
+      v.cruise = 16;
     }
     if (area.jumper) {
       const v = spawn(s, "bike", queueLane, d - 133, 22, "jumper");
@@ -240,7 +245,7 @@ function eventMotion(s, v, dt, pos) {
     );
     const target =
       pos >= s.area.works - 50 && pos <= s.area.works + worksLength + 50
-        ? serviceCenter - s.area.serviceWidth / 2 + 1.02
+        ? 1.02 - s.area.serviceWidth / 2
         : v.lane * (obstacle || v.gap < 61 ? 5.65 : 3.48);
     changeLine(v, target, dt);
     v.gap += (v.speed - s.speed) * dt;
@@ -257,11 +262,11 @@ function eventMotion(s, v, dt, pos) {
   if (v.event === "jumper") {
     const offset = pos - v.origin;
     const out = smooth((offset + 68) / 60),
-      backIn = smooth((offset - 211) / 64);
+      backIn = smooth((offset - worksLength - 5) / 64);
     v.x = v.startX + (10.2 - roadOffset(s.area, pos) - v.startX) * out * (1 - backIn);
     v.speed += clamp((offset < -60 ? 7.8 : 14.2) - v.speed, -dt * 3, dt * 3);
     v.gap += (v.speed - s.speed) * dt;
-    if (offset > 275) v.event = "";
+    if (offset > worksLength + 69) v.event = "";
     return true;
   }
   return false;
@@ -326,7 +331,7 @@ function passPlayer(s, v, d) {
     v.event = "";
     return;
   }
-  if (d > -175 && d < worksLength + 57) return;
+  if (d > -mergeDistance - 18 && d < worksLength + 57) return;
   const clear = (lane) =>
     !s.traffic.some(
       (u) =>
@@ -423,7 +428,8 @@ function moveTraffic(s, dt) {
     if (eventMotion(s, v, dt, pos)) continue;
     const zone = pos >= s.next.base ? s.next : s.area;
     const d = pos - zone.works;
-    const merging = d > -157 - v.length && d < worksLength + 14;
+    const merging = d > -mergeDistance - v.length && d < worksLength + 14;
+    if (v.event === "queue" && d > worksLength + 58) v.event = "";
     if (v.event === "overtake") passPlayer(s, v, d);
     if (v.event === "overtake" && v.gap > 5 && v.returnLane === undefined) v.event = "";
     if (
@@ -431,19 +437,22 @@ function moveTraffic(s, dt) {
       s.time >= v.reconsider &&
       v.gap > -18 &&
       v.gap < 112 &&
-      (d < -182 - v.length || d > worksLength + 62)
+      (d < -mergeDistance - 25 - v.length || d > worksLength + 62)
     )
       chooseLane(s, v);
     let target = v.cruise;
     if (v.id === 2 && s.time < 1.35) target = v.speed;
     let tx = laneWidth * v.lane;
     if (merging || (d >= worksLength + 14 && d < worksLength + 58)) {
-      const approaching = smooth((d + 157 + v.length) / 99);
-      target = Math.min(target, (v.event === "queue" ? 5.8 : 7.5 + v.pace * 2.4) + 14 * (1 - approaching));
+      const approaching = smooth((d + mergeDistance + v.length) / (mergeDistance - taper));
+      const queued = approaching * smooth((worksLength + 22 - d) / 28);
+      target = Math.min(target, (v.event === "queue" ? 7 : 8 + v.pace * 2.4) + 24 * (1 - queued));
       const wrong = s.traffic.some((u) => u.kind === "wrong" && u.gap > v.gap - 15 && u.gap < v.gap + v.length + 68);
       const center = wrong
-        ? serviceCenter + (zone.serviceWidth - v.width) / 2 - 0.07
-        : serviceCenter + (v.kind === "bike" ? -1.29 : (v.pace - 0.5) * 0.55);
+        ? (zone.serviceWidth - v.width) / 2 - 0.07
+        : v.kind === "bike"
+          ? -1.29
+          : (v.pace - 0.5) * 0.55;
       tx += (center - tx) * approaching * smooth((worksLength + 58 - d) / 51);
     }
     let maxMove = Infinity;
@@ -485,7 +494,7 @@ function drive(s, dt, gas, brake, steering) {
   // Steering is continuous in road coordinates. Release straightens the
   // wheels at the current lateral position, with no target lane.
   const target = clamp(steering, -1, 1);
-  const response = target * s.wheel <= 0 ? 0.072 : 0.118;
+  const response = target === 0 ? 0.046 : target * s.wheel < 0 ? 0.072 : 0.118;
   s.wheel += (target - s.wheel) * (1 - Math.exp(-dt / response));
   // A deliberate steering input starts a three-blink lane-change signal.
   // Small corrections and collision deflections do not trigger it.
@@ -501,9 +510,7 @@ function drive(s, dt, gas, brake, steering) {
   s.flash = s.signal && (s.time - s.signalStart) % 0.68 < 0.34 ? s.signal : 0;
   settle(s, dt);
   s.vx = s.wheel * (5.9 - 0.55 * s.mud) * Math.tanh(s.speed / 12) + s.slip;
-  // The diversion moves the carriageway under the car, not the car itself.
-  const shift = roadOffset(s.area, s.distance + s.speed * dt) - roadOffset(s.area, s.distance);
-  s.x += s.vx * dt - shift;
+  s.x += s.vx * dt;
   s.kick *= Math.exp(-dt * 7.5);
 }
 
