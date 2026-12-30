@@ -72,6 +72,37 @@ function roadSurface() {
       ctx.fillStyle = i % 2 ? "#231f1610" : "#eee4d30c";
       ctx.fillRect(random() * w, random() * h, random() * 5, random() * 190);
     }
+    // Tar seams, aggregate and dusty shoulders sit under the lane paint.
+    const edgeShade = ctx.createLinearGradient(0, 0, w, 0);
+    for (const [t, color] of [
+      [0, "#b1855199"],
+      [0.154, "#af85514d"],
+      [0.22, "#6b523000"],
+      [0.78, "#6b523000"],
+      [0.85, "#5b443747"],
+      [1, "#98734599"],
+    ])
+      edgeShade.addColorStop(t, color);
+    ctx.fillStyle = edgeShade;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 65; i++) {
+      const x = random() * w,
+        y = random() * h;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let j = 0; j < 12; j++) ctx.lineTo(x + j * 4 + random() * 9, y + j * 10 + random() * 15);
+      ctx.lineWidth = 0.8 + random() * 2.7;
+      ctx.strokeStyle = "#231e182f";
+      ctx.stroke();
+    }
+    for (let i = 0; i < 420; i++) {
+      const x = random() * w,
+        y = random() * h;
+      ctx.fillStyle = i % 2 ? "#d8c7a80c" : "#16100d12";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 4 + random() * 13, 10 + random() * 99, random() * 0.18 - 0.09, 0, 7);
+      ctx.fill();
+    }
     for (const side of [-1, 1]) {
       for (const edge of [0.5, 1.5]) {
         const x = w / 2 + side * edge * lanes;
@@ -294,6 +325,21 @@ function roadside(parent, plants, area) {
         ]);
       }
     }
+  }
+  // Project nearby tree silhouettes along the afternoon sun. One
+  // instanced draw per species keeps them aligned with the roadside.
+  for (const k of [0, 1]) {
+    const near = leaves[k].filter(([x, , , , h]) => x < 0 && x + 1.85 * h > -8);
+    if (!near.length) continue;
+    const geometry = new T.PlaneGeometry(1, 1, 3, 4);
+    const shade = material({ map: plants[k], transparent: true, color: 0x0d1120, opacity: 0.33, depthWrite: false });
+    const batch = new T.InstancedMesh(geometry, shade, near.length);
+    near.forEach(([x, , z, w, h], i) => {
+      const m = new T.Matrix4();
+      m.set(0, h * 1.85, 0, x + h * 0.925, 0, 0, 1, 0.016, w, -0.48 * h, 0, z - h * 0.24, 0, 0, 0, 1);
+      batch.setMatrixAt(i, m);
+    });
+    parent.add(batch);
   }
   for (const [rows, color] of [
     [posts, 0x514f48],
