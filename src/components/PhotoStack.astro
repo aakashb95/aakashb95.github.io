@@ -1,0 +1,229 @@
+---
+// In an .mdx post, point it at a folder under src/assets/blog. Its images and
+// .mp4 videos show in file name order. Videos play muted on a loop:
+//   <PhotoStack caption="Sunset" folder="landscapes/sunset" />
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Photo {
+  src: ImageMetadata | string;
+  alt: string;
+  video?: boolean;
+}
+
+interface Props {
+  caption: string;
+  photos?: Photo[];
+  // A folder under src/assets/blog, such as "landscapes/sunset".
+  folder?: string;
+  placeholders?: number;
+  // One label per placeholder card, such as where each photo was taken.
+  labels?: string[];
+}
+
+const { caption, folder, labels = [], placeholders = labels.length || 3 } = Astro.props;
+const blogImages = import.meta.glob<{ default: ImageMetadata }>("../assets/blog/**/*.{jpg,jpeg,png,webp}", {
+  eager: true,
+});
+const blogVideos = import.meta.glob<string>("../assets/blog/**/*.mp4", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const folderPhotos: Photo[] = folder
+  ? [...Object.keys(blogImages), ...Object.keys(blogVideos)]
+      .filter((path) => path.startsWith(`../assets/blog/${folder}/`))
+      .sort()
+      .map((path, index, all) => ({
+        src: blogImages[path]?.default ?? blogVideos[path],
+        alt: labels[index] ?? (all.length === 1 ? caption : `${caption}, ${index + 1} of ${all.length}`),
+        video: path in blogVideos,
+      }))
+  : [];
+if (folder && folderPhotos.length === 0) throw new Error(`PhotoStack: no images in src/assets/blog/${folder}`);
+const photos = Astro.props.photos ?? folderPhotos;
+const cards = photos.length > 0 ? photos : Array.from({ length: placeholders }, () => undefined);
+const portrait =
+  photos.length > 0 && photos.every(({ src, video }) => video || (typeof src !== "string" && src.height > src.width));
+---
+
+<figure class="photo-stack" data-photo-stack>
+  <div
+    class:list={["gallery", { portrait }]}
+    tabindex={cards.length > 1 ? 0 : undefined}
+    role="group"
+    aria-label={caption}
+  >
+    {
+      cards.map((photo, index) => (
+        <div class="slide">
+          {photo === undefined ? (
+            <span class="photo-stack-placeholder" style={`--shade: ${12 + (index % 3) * 8}%`}>
+              {labels[index] ?? `photo ${index + 1} of ${cards.length}`}
+            </span>
+          ) : photo.video && typeof photo.src === "string" ? (
+            <video src={photo.src} aria-label={photo.alt} muted loop playsinline preload="metadata" />
+          ) : typeof photo.src === "string" ? (
+            <img src={photo.src} alt={photo.alt} loading="lazy" draggable="false" />
+          ) : (
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              widths={[480, 960, 1440]}
+              sizes="(min-width: 720px) 680px, 100vw"
+              draggable="false"
+            />
+          )}
+        </div>
+      ))
+    }
+  </div>
+  {
+    cards.length > 1 && (
+      <div class="photo-stack-controls">
+        <button type="button" data-previous aria-label="Previous photo">
+          ‹
+        </button>
+        <span data-count aria-live="polite">
+          1 / {cards.length}
+        </span>
+        <button type="button" data-next aria-label="Next photo">
+          ›
+        </button>
+      </div>
+    )
+  }
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .photo-stack {
+    margin: 2rem 0;
+  }
+
+  .gallery {
+    display: flex;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: 8px;
+    background: var(--code);
+  }
+
+  .gallery::-webkit-scrollbar {
+    display: none;
+  }
+
+  .slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    position: relative;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* Reserve the frame before lazy images or video metadata arrive. */
+  .slide :global(img),
+  .slide video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    object-fit: contain;
+  }
+
+  @media (max-width: 600px) {
+    .gallery.portrait {
+      aspect-ratio: 3 / 4;
+    }
+  }
+
+  .photo-stack-placeholder {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: color-mix(in srgb, var(--muted) var(--shade, 18%), var(--background));
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .photo-stack-controls {
+    margin-top: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .photo-stack-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .photo-stack figcaption {
+    margin-top: 0.35rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+</style>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>("[data-photo-stack]")) {
+    const track = figure.querySelector<HTMLElement>(".gallery");
+    const count = figure.querySelector<HTMLElement>("[data-count]");
+    if (!track || !count) continue;
+
+    const total = track.children.length;
+    const current = () =>
+      Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / track.getBoundingClientRect().width)));
+    const move = (step: number) => {
+      const next = (current() + step + total) % total;
+      track.scrollLeft = next * track.getBoundingClientRect().width;
+    };
+
+    track.addEventListener("scroll", () => {
+      count.textContent = `${current() + 1} / ${total}`;
+    });
+    figure.querySelector("[data-next]")?.addEventListener("click", () => move(1));
+    figure.querySelector("[data-previous]")?.addEventListener("click", () => move(-1));
+    track.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      move(event.key === "ArrowRight" ? 1 : -1);
+    });
+  }
+
+  const playback = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.intersectionRatio >= 0.5) {
+          video.muted = true;
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      }
+    },
+    { threshold: 0.5 }
+  );
+
+  document.querySelectorAll(".gallery video").forEach((video) => playback.observe(video));
+</script>
