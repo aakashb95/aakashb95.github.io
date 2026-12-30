@@ -46,6 +46,7 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
     <div class="size-compare-map" aria-label={`Map comparing the size of ${shape.name}`}></div>
     <button type="button" class="size-compare-unlock" hidden><span>Tap to move the map</span></button>
     <button type="button" class="size-compare-lock" hidden>Done</button>
+    <p class="size-compare-hint" hidden><span>Click the map, then scroll to zoom</span></p>
   </div>
   <figcaption>
     {caption ?? "Drag the blue shape anywhere. It stays its real size."}
@@ -136,6 +137,26 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
     white-space: nowrap;
   }
 
+  .size-compare-hint {
+    position: absolute;
+    z-index: 1000;
+    top: 0.75rem;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .size-compare-hint span {
+    display: block;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 70%);
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .size-compare-hint[hidden],
   .size-compare-frame button[hidden] {
     display: none;
   }
@@ -185,6 +206,7 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
     const lockButton = figure.querySelector<HTMLButtonElement>(".size-compare-lock");
     const picker = figure.querySelector<HTMLSelectElement>("select");
     const dropButton = figure.querySelector<HTMLButtonElement>(".size-compare-drop");
+    const hint = figure.querySelector<HTMLElement>(".size-compare-hint");
     if (!mapElement || !result || !unlockButton || !lockButton || !picker || !dropButton) return;
 
     // On touch screens a one-finger swipe should scroll the page, not the map,
@@ -272,6 +294,21 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
       setLocked(true);
       unlockButton.addEventListener("click", () => setLocked(false));
       lockButton.addEventListener("click", () => setLocked(true));
+    } else if (hint) {
+      // With a mouse or trackpad, scrolling over the map scrolls the page until the reader clicks the map.
+      // After a click, scrolling zooms the map, as on most map sites, until the pointer leaves the map.
+      let hintTimer = 0;
+      mapElement.addEventListener("pointerdown", () => {
+        map.scrollWheelZoom.enable();
+        hint.hidden = true;
+      });
+      mapElement.addEventListener("pointerleave", () => map.scrollWheelZoom.disable());
+      mapElement.addEventListener("wheel", () => {
+        if (map.scrollWheelZoom.enabled()) return;
+        hint.hidden = false;
+        clearTimeout(hintTimer);
+        hintTimer = window.setTimeout(() => (hint.hidden = true), 1500);
+      });
     }
 
     const show = (index: number) => {
