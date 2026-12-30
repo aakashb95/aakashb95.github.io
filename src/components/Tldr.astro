@@ -1,8 +1,14 @@
 ---
-// A one-line summary that only shows in Play mode (see ReadingMode.astro).
+// A one-line summary that only shows in Interactive mode (see ReadingMode.astro).
+// Mark the post's overall summary with <Tldr summary> so it shows first.
+interface Props {
+  summary?: boolean;
+}
+
+const { summary = false } = Astro.props;
 ---
 
-<p class="tldr"><slot /></p>
+<p class:list={["tldr", { "tldr-summary": summary }]}><slot /></p>
 
 <style>
   .tldr {

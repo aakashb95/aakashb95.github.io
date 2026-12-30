@@ -1,19 +1,21 @@
 ---
 // Put this at the top of a post. "Read" shows the full essay. "Skim" fades every
-// word except the ones marked ==like this==. "Play" keeps only headings, <Tldr>
-// lines, maps and photos. A ?mode=skim or ?mode=play link opens in that mode.
+// word except the ones marked ==like this==. "Interactive" keeps only the <Tldr>
+// summaries, maps, videos and photo stacks. A ?mode=skim or ?mode=interactive link opens in
+// that mode. Old ?mode=play links still open Interactive.
 ---
 
 <script is:inline>
   (() => {
     const fromLink = new URLSearchParams(location.search).get("mode");
     let mode = fromLink;
-    const modes = ["read", "skim", "play"];
-    if (!modes.includes(mode)) {
+    const modes = ["read", "skim", "interactive"];
+    if (!modes.includes(mode) && mode !== "play") {
       try {
         mode = localStorage.getItem("reading-mode");
       } catch {}
     }
+    if (mode === "play") mode = "interactive";
     document.documentElement.dataset.readingMode = modes.includes(mode) ? mode : "read";
   })();
 </script>
@@ -21,7 +23,7 @@
 <div class="reading-mode" role="group" aria-label="How to view this post">
   <button type="button" data-mode="read">Read</button>
   <button type="button" data-mode="skim">Skim</button>
-  <button type="button" data-mode="play">Play</button>
+  <button type="button" data-mode="interactive">Interactive</button>
 </div>
 
 <style is:global>
@@ -49,11 +51,43 @@
     font-weight: 600;
   }
 
-  html[data-reading-mode="play"] .prose > :not(h2, .reading-mode, .tldr, .size-compare, .photo-slot) {
+  .prose > video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+  }
+
+  html[data-reading-mode="interactive"]
+    .prose
+    > :not(.reading-mode, .tldr, .size-compare, .photo-stack, .photo-slot, video) {
     display: none;
   }
 
-  html:not([data-reading-mode="play"]) .tldr {
+  /* Interactive mode puts the summary first, then each map with its one-liner, then the photos. */
+  html[data-reading-mode="interactive"] .prose {
+    display: flex;
+    flex-direction: column;
+  }
+
+  html[data-reading-mode="interactive"] .prose > .reading-mode {
+    order: -3;
+    align-self: flex-start;
+  }
+
+  html[data-reading-mode="interactive"] .prose > .tldr-summary {
+    order: -2;
+  }
+
+  html[data-reading-mode="interactive"] .prose > :is(.size-compare, .tldr:has(+ .size-compare)) {
+    order: -1;
+  }
+
+  html[data-reading-mode="interactive"] .prose > .tldr {
+    margin: 2.5rem 0 0.75rem;
+    font-weight: 600;
+  }
+
+  html:not([data-reading-mode="interactive"]) .tldr {
     display: none;
   }
 
