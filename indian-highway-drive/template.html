@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Overtake | Kolhapur to Karad</title>
+    <style>
+      /*styles*/
+    </style>
+  </head>
+  <body data-mode="loading">
+    <div id="view" aria-hidden="true">
+      <canvas id="world"></canvas>
+      <div id="cockpit">
+        <div id="dial"><strong id="speed">52</strong>km/h</div>
+      </div>
+    </div>
+    <main>
+      <div id="toolbar">
+        <button id="sound" class="muted" aria-label="Enable sound" title="Enable sound (M)">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+            <path class="off" d="m16 9 6 6m-6 0 6-6" />
+          </svg>
+        </button>
+        <button id="expand" aria-label="Full screen" title="Full screen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+        </button>
+        <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden>
+          <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></svg>
+        </button>
+      </div>
+      <header id="intro">
+        <div id="route">
+          Kolhapur <svg viewBox="0 0 34 14"><path d="M1 7h31m-6-6 6 6-6 6" /></svg> Karad
+        </div>
+        <h1><i></i>Overtake</h1>
+      </header>
+      <section id="result" aria-live="polite" hidden>
+        <h2 id="status"></h2>
+        <p id="record"></p>
+      </section>
+      <div id="action">
+        <button id="start" disabled>
+          <span id="label">Loading</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
+        </button>
+        <button hidden id="restart">Restart</button>
+      </div>
+      <div id="keys">
+        <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
+        <span><kbd>H</kbd> Horn</span>
+        <span><kbd>↓</kbd> Brake</span>
+        <span><kbd>↑</kbd> Accelerate</span>
+      </div>
+      <div id="touch" hidden>
+        <button data-key="left" aria-label="Steer left">←</button>
+        <button data-key="right" aria-label="Steer right">→</button>
+        <button data-key="horn" aria-label="Horn">Horn</button><button data-key="brake">Brake</button>
+        <button data-key="gas">Gas</button>
+      </div>
+    </main>
+    <!--game-->
+  </body>
+</html>
