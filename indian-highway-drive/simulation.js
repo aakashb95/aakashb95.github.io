@@ -105,11 +105,6 @@ export function initial(seed = Math.floor(Math.random() * 4294967296)) {
     bumpTime: -1,
     onBump: false,
     nextFollower: 6 + random(seed ^ 0x39ff5281)() * 5,
-    signal: 0,
-    signalStart: -10,
-    signalUntil: -1,
-    flash: 0,
-
     traffic: [],
     nextId: 0,
     passes: 0,
@@ -555,18 +550,6 @@ function drive(s, dt, gas, brake, steering) {
   const target = clamp(steering, -1, 1);
   const response = target === 0 ? 0.046 : target * s.wheel < 0 ? 0.072 : 0.118;
   s.wheel += (target - s.wheel) * (1 - Math.exp(-dt / response));
-  // A deliberate steering input starts a three-blink lane-change signal.
-  // Small corrections and collision deflections do not trigger it.
-  if (Math.abs(s.wheel) > 0.56 && steering * s.wheel > 0 && s.speed > 1) {
-    const side = Math.sign(steering);
-    if (s.signal !== side) {
-      s.signal = side;
-      s.signalStart = s.time;
-    }
-    s.signalUntil = Math.max(s.signalStart + 2.04, s.time + 0.54);
-  }
-  if (s.time >= s.signalUntil) s.signal = 0;
-  s.flash = s.signal && (s.time - s.signalStart) % 0.68 < 0.34 ? s.signal : 0;
   settle(s, dt);
   s.vx = s.wheel * (5.9 - 0.55 * s.mud) * Math.tanh(s.speed / 12) + s.slip;
   s.x += s.vx * dt;

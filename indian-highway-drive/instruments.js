@@ -178,32 +178,13 @@ export function instruments(dash) {
   return (s) => {
     const speed = s.speed * 3.6;
     const rpm = 0.84 + speed * 0.031 + Math.max(0, s.accel) * 0.29;
-    const key = [Math.round(speed * 2), Math.round(rpm * 40), s.flash].join("/");
+    const key = [Math.round(speed * 2), Math.round(rpm * 40)].join("/");
     if (key !== last) {
       last = key;
       const c = gauges.ctx;
       c.clearRect(715, 735, 566, 184);
       gauge(c, 807, 8, 1, rpm);
       gauge(c, 1186, 200, 20, speed);
-      if (s.flash) {
-        c.save();
-        c.translate(992 + s.flash * 67, 779);
-        c.scale(s.flash, 1);
-        c.fillStyle = "#59ff85";
-        c.shadowColor = "#20ff45";
-        c.shadowBlur = 13;
-        c.beginPath();
-        c.moveTo(18, 0);
-        c.lineTo(2, -13);
-        c.lineTo(2, -5);
-        c.lineTo(-15, -5);
-        c.lineTo(-15, 5);
-        c.lineTo(2, 5);
-        c.lineTo(2, 13);
-        c.closePath();
-        c.fill();
-        c.restore();
-      }
       gauges.map.needsUpdate = true;
     }
     if (previous !== s || s.time - clock >= 1 / 30) {

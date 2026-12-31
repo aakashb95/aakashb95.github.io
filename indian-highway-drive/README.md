@@ -31,7 +31,7 @@ Press Space to start, pause or resume.
 - Press M or tap the speaker for sound. Press H or tap Horn to switch sound on and honk.
 - Pause to see your distance, passes and collisions. Restart generates a new drive.
 
-The three mirrors show traffic behind you. Faster cars can pull out and pass you. Hold a steering key to signal a lane change. The green arrow flashes at least three times and ticks when sound is on. A quick tap makes a small correction without signalling.
+The three mirrors show traffic behind you. Faster cars can pull out and pass you.
 
 Expect stretches of open road between groups of trucks, buses, goods tempos, motorcycles, hatchbacks and taxis. Other drivers can cut in front of you when two trucks leave a gap. Traffic queues on the service roads, which vary from 1.25 to 1.5 lanes wide. Each diversion runs for 260 metres including the bends. You can use the lighter gravel shoulder on the left to pass a queue. Vehicles spread out again when the highway opens up.
 
@@ -43,7 +43,7 @@ You control braking and overtaking. A collision knocks the car off line or costs
 
 December driving footage and photos informed the cockpit and scenery. The game contains no personal photos or recordings. The highway is a fictionalised version of the [NH 48 corridor through Kolhapur and Karad](https://nhai.gov.in/nhai/sites/default/files/StateWiseLengthNHsIndia.pdf#page=15). The signs draw on [Indian road drawings](https://bsrdcl.bihar.gov.in/bsrdcl_old/Document/211.pdf#page=65). The game generates speed limits, diversions and distances for each drive.
 
-The browser generates engine noise, tyre sounds, gravel, impacts, indicator clicks and horns. The horn pitches draw on [Roots horn specifications](https://www.rootsautomotives.com/truck-products/). A generated diesel sound plays as you overtake. Sound starts muted.
+The browser generates engine noise, tyre sounds, gravel, impacts and horns. The horn pitches draw on [Roots horn specifications](https://www.rootsautomotives.com/truck-products/). A generated diesel sound plays as you overtake. Sound starts muted.
 
 ## How the game runs
 

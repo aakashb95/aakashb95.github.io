@@ -314,22 +314,6 @@ test("a bike falls progressively instead of snapping back upright", () => {
   assert.equal(v.fall, 1);
   assert.equal(s.incidents, 1);
 });
-test("a lane change flashes three times and cancels, while a small correction stays quiet", () => {
-  const s = initial(8);
-  s.traffic = [];
-  run(s, 0.05, false, false, 1);
-  run(s, 0.3);
-  assert.equal(s.signal, 0);
-  run(s, 0.2, false, false, -1);
-  assert.equal(s.flash, -1);
-  for (const flash of [0, -1, 0, -1, 0, 0]) {
-    run(s, 0.34);
-    assert.equal(s.flash, flash);
-  }
-  assert.equal(s.signal, 0);
-  run(s, 0.2, false, false, 1);
-  assert.equal(s.flash, 1);
-});
 test("a following driver pulls out, clears the player and comes back", () => {
   const s = initial(2);
   const car = s.traffic.find((v) => v.event === "overtake");

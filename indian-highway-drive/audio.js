@@ -2,7 +2,6 @@
 import passUrl from "./art/pass.mp3";
 let scrape, audio, master, engine, exhaust, road, filter, diesel, dieselLevel, pass, pan, gravel;
 let lastCrash = 0,
-  lastFlash = 0,
   lastBump = -1,
   impactNoise,
   lastHorn = -1,
@@ -125,33 +124,16 @@ function thud(level) {
   noise.start(t);
   noise.stop(t + 0.3);
 }
-function relay(on) {
-  const t = audio.currentTime;
-  const gain = channel(0.095),
-    click = audio.createOscillator();
-  click.type = "triangle";
-  click.frequency.setValueAtTime(on ? 1450 : 1020, t);
-  click.frequency.exponentialRampToValueAtTime(on ? 740 : 490, t + 0.029);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.053);
-  click.connect(gain);
-  click.start(t);
-  click.stop(t + 0.06);
-}
 export function sound(active, s, throttle) {
   if (!audio) return;
   const t = audio.currentTime;
   master.gain.setTargetAtTime(active ? 1 : 0, t, 0.035);
   if (run !== s) {
-    lastFlash = 0;
     lastCrash = 0;
     lastBump = -1;
     lastHorn = 0;
     lastPass = -10;
     run = s;
-  }
-  if (lastFlash !== s.flash) {
-    if (active) relay(s.flash);
-    lastFlash = s.flash;
   }
   if (lastBump !== s.bumpTime) {
     lastBump = s.bumpTime;
