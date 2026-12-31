@@ -1,6 +1,7 @@
+import { thumbInput, thumbPedals } from "./thumb.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, step, rigLength } from "./simulation.js";
+import { initial, step, rigLength, requestWay } from "./simulation.js";
 import {
   section,
   interval,
@@ -221,7 +222,8 @@ function impact(kind, offset = 0, speed = 24) {
   s.x = offset;
   s.speed = speed;
   Object.assign(v, { gap: 2.261, x: 0, lane: 0, cruise: 10, speed: 10 });
-  if (kind === "wrong")
+  if (kind === "wrong") {
+    s.x = v.x = -wallOffset(s.area, s.distance, -1) - playerHalfWidth + 1.88 / 2 + 0.38;
     Object.assign(v, {
       kind,
       width: 1.88,
@@ -232,6 +234,7 @@ function impact(kind, offset = 0, speed = 24) {
       cruise: -10,
       event: "wrong",
     });
+  }
   step(s, 1 / 120, false, false);
   return { s, v };
 }
@@ -336,8 +339,8 @@ test("a following driver pulls out, clears the player and comes back", () => {
   assert.ok(car.x > 2 && car.gap < 0);
   run(s, 3.8);
   assert.ok(car.gap > 0 && car.x > 3);
-  run(s, 4);
-  assert.ok(car.gap > 11 && Math.abs(car.x) < 0.4);
+  run(s, 5);
+  assert.ok(car.gap > 22 && Math.abs(car.x) < 0.4);
   assert.equal(s.incidents, 0);
 });
 test("one or two wrong-way cars are scheduled per drive and the first stretch varies", () => {
@@ -411,12 +414,16 @@ test("a driver cuts across the player between two lorries only when the car fits
       event: "",
       reconsider: 30,
     });
-    const hatch = vehicle(10, "hatch", 1, 12, 3.76, 1.69);
+    // Ask an unusually eager driver to take the gap.
+    s.drivers = () => 0.05;
+    const hatch = vehicle(10, "hatch", 1, 16, 3.76, 1.69);
     hatch.reconsider = 0;
     s.traffic = [vehicle(6, "truck", 0, -24, 13, 2.55), vehicle(8, "truck", 0, open ? 39 : 17, 13, 2.55), hatch];
     s.time = 10;
     s.nextFollower = Infinity;
     run(s, 1.2);
+    assert.ok(hatch.x > 1.7);
+    run(s, 0.7);
     if (open) {
       assert.ok(hatch.lastChange.cut && hatch.lastChange.truckGap);
       assert.ok(hatch.x > 0 && hatch.x < 1.5 && hatch.gap > 5);
@@ -468,4 +475,102 @@ test("the extra vehicle types occur across highway drives", () => {
   const seen = new Set();
   for (let i = 0; i < 64; i++) for (const v of initial(i).traffic) seen.add(v.kind);
   for (const kind of ["car", "cab", "hatch", "bus", "tempo", "bike", "cane", "truck"]) assert.ok(seen.has(kind));
+});
+
+test("wrong-way traffic follows the outside of the left lane through the taper", () => {
+  const s = emptyRoad();
+  s.area.wrongWay = true;
+  s.events.delete("0wrong");
+  s.distance = s.area.works - 65;
+  s.area.wrongAt = s.distance - 1;
+  s.speed = 0;
+  step(s, 1 / 120, false, true);
+  const wrong = s.traffic.find((v) => v.kind === "wrong");
+  let highway = false,
+    shoulder = false;
+  while (wrong.gap > -10 && s.time < 30) {
+    const z = s.distance + wrong.gap;
+    const margin = wrong.x + wallOffset(s.area, z, -1) + playerHalfWidth - wrong.width / 2;
+    assert.ok(margin > 0.2 && margin < 0.6);
+    assert.ok(wrong.x < -laneWidth + 0.1);
+    highway ||= z < s.area.works - 50;
+    shoulder ||= z > s.area.works;
+    step(s, 1 / 120, false, true);
+  }
+  assert.ok(highway && shoulder);
+  assert.equal(s.incidents, 0);
+});
+
+test("a horn prompts some drivers to move after a delay and others ignore repeated honks", () => {
+  let moved = 0;
+  for (let seed = 0; seed < 24; seed++) {
+    const s = initial(seed);
+    const cane = s.traffic[1];
+    s.traffic = [cane];
+    s.nextFollower = s.nextPack = Infinity;
+    s.speed = cane.speed;
+    requestWay(s);
+    run(s, 0.35);
+    assert.equal(cane.x, 0);
+    for (let i = 0; i < 8; i++) {
+      requestWay(s);
+      run(s, 0.55);
+    }
+    if (cane.lastChange?.yielded) {
+      assert.ok(cane.x < -3);
+      moved++;
+    } else assert.equal(cane.x, 0);
+  }
+  assert.ok(moved > 0 && moved < 24);
+});
+
+test("a willing driver rechecks both lanes before giving way", () => {
+  const s = initial(0);
+  const [bike, cane, truck] = s.traffic;
+  s.traffic = [cane];
+  requestWay(s);
+  assert.ok(cane.yieldAt);
+  for (const v of [bike, truck]) {
+    v.gap = cane.gap;
+    v.speed = v.cruise = cane.speed;
+    s.traffic.push(v);
+  }
+  run(s, 1.5);
+  assert.equal(cane.x, 0);
+  assert.equal(cane.lane, 0);
+});
+
+test("one thumb can steer and change speed independently on a phone", () => {
+  for (const width of [320, 390, 430]) {
+    const slight = thumbInput(23, 9, width);
+    assert.ok(slight.steering > 0 && slight.steering < 0.5);
+    assert.equal(Math.abs(slight.pedal), 0);
+    assert.deepEqual(thumbInput(-80, 60, width), { steering: -1, pedal: -1 });
+    assert.deepEqual(thumbInput(80, -60, width), { steering: 1, pedal: 1 });
+    const braking = thumbInput(2, 29, width);
+    assert.equal(braking.steering, 0);
+    const { gas, brake } = thumbPedals(18, braking.pedal);
+    assert.equal(gas, 0);
+    assert.ok(brake > 0 && brake < 1);
+  }
+});
+
+test("mobile cruise accelerates, allows a pass and resumes after braking", () => {
+  const s = emptyRoad();
+  function hold(seconds, pedal) {
+    for (let i = 0; i < seconds * 120; i++) {
+      const { gas, brake } = thumbPedals(s.speed, pedal);
+      step(s, 1 / 120, gas, brake);
+    }
+  }
+  hold(9, 0);
+  assert.ok(s.speed * 3.6 > 73 && s.speed * 3.6 < 78);
+  hold(1, 1);
+  assert.ok(s.speed * 3.6 > 82);
+  assert.deepEqual(thumbPedals(s.speed, 0), { gas: 0, brake: 0 });
+  hold(3, -1);
+  assert.equal(s.speed, 0);
+  hold(1, 0);
+  assert.ok(s.speed > 1);
+  assert.equal(s.x, 0);
 });

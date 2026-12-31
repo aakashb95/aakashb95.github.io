@@ -2,12 +2,32 @@
 
 Open [dist/index.html](dist/index.html) in a browser with WebGL 2. The single file works offline. To rebuild it from this directory, run `npm ci`, `npm test` and `npm run build`.
 
-## Drive
+## Play on a phone
 
-Press Space to start, pause or resume. On a phone, landscape gives you a wider view of the neighbouring lanes.
+Run `npm run phone` in this directory. Connect the phone and computer to the same Wi-Fi network and open the printed address in the phone browser. Only the game is served. Press Ctrl+C to stop sharing it.
+
+Keep the phone upright. The car accelerates gently to about 76 km/h. Drag anywhere on the driving view to steer with one thumb. Push up to accelerate or pull down to brake. Drag diagonally to steer while changing speed. Lift your thumb to straighten the wheels and resume cruising. Tap the horn to ask the nearest driver ahead to move over. Some drivers ignore you. Others wait a moment and check the next lane before moving.
+
+Tap the expand icon to enter full screen when the browser supports it. In the blog, the game can also expand to fill the tab. In iPhone Safari, choose Hide Toolbar from the page menu for more space. To play without browser bars, tap Share, choose Add to Home Screen, turn on Open as Web App and launch the game from its icon.
+
+Run `npx playwright install chromium` once and `npm run test:phone` to check the standalone build with simulated touch input.
+
+## Embed in a blog post
+
+The Astro site serves the same offline build at `/embeds/indian-highway-drive.html`. Rebuild the game after changing its source. Paste this into a Markdown post.
+
+```html
+<iframe src="/embeds/indian-highway-drive.html" title="Drive on NH 48 from Kolhapur to Karad" loading="lazy" allowfullscreen style="display:block;width:100%;height:clamp(420px,56vw,490px);max-height:78svh;border:0;border-radius:8px"></iframe>
+
+<a href="/embeds/indian-highway-drive.html" target="_blank" rel="noopener">Play in a new tab</a>
+```
+
+## Drive on a computer
+
+Press Space to start, pause or resume.
 
 - Hold Left or Right to steer. Tap for a small correction. Release to straighten the wheels wherever you are on the road.
-- Hold Up to accelerate and Down to brake. Release both to coast. You can also use WASD or the touch controls.
+- Hold Up to accelerate and Down to brake. Release both to coast. You can also use WASD.
 - Press M or tap the speaker for sound. Press H or tap Horn to switch sound on and honk.
 - Pause to see your distance, passes and collisions. Restart generates a new drive.
 

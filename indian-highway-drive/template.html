@@ -3,6 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Overtake" />
     <title>Overtake | Kolhapur to Karad</title>
     <style>
       /*styles*/
@@ -25,7 +28,10 @@
           </svg>
         </button>
         <button id="expand" aria-label="Full screen" title="Full screen">
-          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+          <svg viewBox="0 0 24 24">
+            <path class="enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+            <path class="exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4" />
+          </svg>
         </button>
         <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden>
           <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></svg>
@@ -47,6 +53,10 @@
         </button>
         <button hidden id="restart">Restart</button>
       </div>
+      <div id="how">
+        <strong>Drag to steer · Release to cruise</strong>
+        <span>Push up to accelerate. Pull down to brake.</span>
+      </div>
       <div id="keys">
         <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
         <span><kbd>H</kbd> Horn</span>
@@ -54,11 +64,24 @@
         <span><kbd>↑</kbd> Accelerate</span>
       </div>
       <div id="touch" hidden>
-        <button data-key="left" aria-label="Steer left">←</button>
-        <button data-key="right" aria-label="Steer right">→</button>
-        <button data-key="horn" aria-label="Horn">Horn</button><button data-key="brake">Brake</button>
-        <button data-key="gas">Gas</button>
+        <div id="pad" aria-label="Drag to steer. Push up to accelerate or pull down to brake.">
+          <div id="track">
+            <svg viewBox="0 0 32 16"><path d="m13 2-6 6 6 6m9-12-6 6 6 6" /></svg>
+            <span id="grip"><i></i></span>
+            <svg viewBox="0 0 32 16"><path d="m10 2 6 6-6 6m9-12 6 6-6 6" /></svg>
+          </div>
+          <span id="pressure">Cruise</span>
+        </div>
+        <button id="horn" aria-label="Horn">
+          <svg viewBox="0 0 24 24"><path d="M4 10h4l8-5v14l-8-5H4zM8 10v4m11-5q2 3 0 6M5 14l1 5h3l-1-5" /></svg>
+        </button>
       </div>
+      <dialog id="displayHelp" aria-labelledby="helpTitle">
+        <strong id="helpTitle">Full screen</strong>
+        <p id="helpText"></p>
+        <a id="openGame" target="_blank" rel="noopener" hidden>Open the game in a new tab</a>
+        <form method="dialog"><button>Done</button></form>
+      </dialog>
     </main>
     <!--game-->
   </body>

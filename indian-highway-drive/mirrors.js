@@ -142,7 +142,7 @@ export function mirrors(renderer, world, hills) {
   }
   let last = -1,
     run;
-  function resize(w, h) {
+  function resize(w, h, inset) {
     camera.right = w;
     camera.top = h;
     camera.updateProjectionMatrix();
@@ -153,11 +153,7 @@ export function mirrors(renderer, world, hills) {
       group.scale.set(width, width / aspect, 1);
       group.position.set(
         side ? w * 0.5 + side * (w * 0.5 - width * 0.475) : w * (w < h ? 0.28 : 0.38),
-        side
-          ? w < h
-            ? Math.min(h * 0.407, Math.min(h * 0.14, 100) + w * 0.383)
-            : h * 0.392
-          : h - (width / aspect) * 0.47,
+        side ? (w < h ? Math.min(h * 0.407, inset + w * 0.383) : h * 0.392) : h - (width / aspect) * 0.47,
         0
       );
     }

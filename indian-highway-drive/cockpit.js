@@ -75,20 +75,20 @@ export async function cockpit(renderer) {
   marker.rotation.z = Math.PI / 2 - 0.0185;
   wheel.add(marker);
   let scale, verticalScale;
-  function resize(w, h) {
+  function resize(w, h, phone) {
     const portrait = w <= h,
       width = portrait ? w * 1.28 : Math.max(w + 16, h * 1.37),
       height = portrait ? w * 0.74 : h * 0.82;
-    const inset = portrait ? Math.min(h * 0.14, 100) : 0;
+    const inset = phone ? Math.max(82, Math.min(h * 0.16, 117)) : portrait ? Math.min(h * 0.14, 100) : 0;
     verticalScale = height / 941;
-    document.getElementById("view").style.setProperty("--pedals", inset + "px");
+    document.documentElement.style.setProperty("--pedals", inset + "px");
     scale = width / 1672;
-    camera.left = 836 - ((portrait ? 0.54 : 0.5) * w) / scale;
+    camera.left = 836 - ((phone ? 0.46 : portrait ? 0.54 : 0.5) * w) / scale;
     camera.right = camera.left + w / scale;
     camera.bottom = ((1 - inset) * 941) / height;
     camera.top = camera.bottom + (h * 941) / height;
     camera.updateProjectionMatrix();
-    return (wheelCenter - camera.left) * scale;
+    return { wheelX: (wheelCenter - camera.left) * scale, inset };
   }
   const overlay = document.getElementById("cockpit");
   return {

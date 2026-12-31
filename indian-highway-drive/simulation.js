@@ -1,5 +1,7 @@
 import {
   taper,
+  wallOffset,
+  playerHalfWidth,
   heightAt,
   roadOffset,
   laneWidth,
@@ -25,6 +27,10 @@ const dimensions = {
   car: [1.88, 4.3, "car"],
   wrong: [1.88, 4.3, "oncoming car"],
 };
+// Leave a little clearance between the oncoming car and the outer rail.
+function wrongWayLine(area, pos, width) {
+  return -wallOffset(area, pos, -1) - playerHalfWidth + width / 2 + 0.38;
+}
 function spawn(s, kind, lane, gap, kmh, event = "") {
   const [width, length, name] = dimensions[kind];
   const v = {
@@ -60,10 +66,11 @@ function spawn(s, kind, lane, gap, kmh, event = "") {
   const pos = s.distance + gap;
   const zone = pos >= s.next.base ? s.next : s.area;
   const d = pos - zone.works;
-  if (d > -85 - length && d < worksLength + 40) {
-    const tx = kind === "wrong" ? 1.02 - zone.serviceWidth / 2 : 0;
-    v.x = v.frontHitch = v.rearHitch = tx;
-    if (kind !== "wrong") v.speed = Math.min(v.speed, 8.6);
+  if (kind === "wrong") {
+    v.x = wrongWayLine(zone, pos, width);
+  } else if (d > -85 - length && d < worksLength + 40) {
+    v.x = v.frontHitch = v.rearHitch = 0;
+    v.speed = Math.min(v.speed, 8.6);
   }
   s.traffic.push(v);
   return v;
@@ -240,14 +247,7 @@ function eventMotion(s, v, dt, pos) {
       v.gap += (v.speed - s.speed) * dt;
       return true;
     }
-    const obstacle = s.traffic.some(
-      (u) => u !== v && u.x * v.lane > 2.1 && v.gap - u.gap - u.length < 40 && v.gap - u.gap > -8
-    );
-    const target =
-      pos >= s.area.works - 50 && pos <= s.area.works + worksLength + 50
-        ? 1.02 - s.area.serviceWidth / 2
-        : v.lane * (obstacle || v.gap < 61 ? 5.65 : 3.48);
-    changeLine(v, target, dt);
+    v.x = wrongWayLine(s.area, pos + v.speed * dt, v.width);
     v.gap += (v.speed - s.speed) * dt;
     return true;
   }
@@ -343,11 +343,12 @@ function passPlayer(s, v, d) {
   if (v.returnLane !== undefined) {
     const slot = laneGap(s, v, v.returnLane);
     const truckGap = freight(slot.lead) && freight(slot.tail);
-    const cut = v.kind !== "bus" && v.gap >= 6 && v.gap < 23 && (truckGap || v.pace > 0.37) && s.time >= s.nextCut;
-    if ((cut && slot.front > 5 && slot.rear > 3) || (v.gap > 13 && clear(v.returnLane))) {
+    const cut =
+      v.kind !== "bus" && v.gap >= 13 && v.gap < 22 && v.pace > (truckGap ? 0.58 : 0.79) && s.time >= s.nextCut;
+    if ((cut && slot.front > 8 && slot.rear > 6) || (v.gap >= 22 && clear(v.returnLane))) {
       v.lastChange = { lane: v.returnLane, cut, truckGap, time: s.time };
-      v.changeSpeed = cut ? 2.65 : 1.8;
-      if (cut) s.nextCut = s.time + 5;
+      v.changeSpeed = cut ? 1.65 : 1.38;
+      if (cut) s.nextCut = s.time + 18;
       v.lane = v.returnLane;
       v.event = "";
     }
@@ -392,7 +393,7 @@ const freight = (v) => v?.kind === "truck" || v?.kind === "cane";
 function chooseLane(s, v) {
   if (v.contact || v.speed < 5 || Math.abs(v.x - v.lane * laneWidth) > 0.35 || v.kind === "cane") return;
   const r = s.drivers;
-  v.reconsider = s.time + 0.55 + r() * 1.05;
+  v.reconsider = s.time + 1.8 + r() * 1.8;
   const light = passenger.includes(v.kind) || v.kind === "tempo" || v.kind === "bike";
   const own = laneGap(s, v, v.lane);
   let best,
@@ -403,12 +404,26 @@ function chooseLane(s, v) {
     if (front < (light ? 5 : 13) || rear < (light ? 3 : 10)) continue;
     const truckGap = freight(lead) && freight(tail) && front + rear < 94;
     const inPath = Math.abs(s.x + clamp(s.vx * 0.48, -1.4, 1.4) - lane * laneWidth) < 1.95;
-    if (inPath && v.gap < 6 && v.gap + v.length > -9) continue;
-    const cut = light && inPath && v.gap >= 6 && v.gap < 39 && s.time > s.nextCut;
+    const cut = inPath && v.gap < 39 && v.gap + v.length > -12;
+    if (cut && (!light || s.time < s.nextCut || v.gap < 13 + Math.max(0, s.speed - v.speed) * 1.8)) continue;
     const blocked = own.front < 22 && front > own.front + 7;
-    const chance = light ? (truckGap ? 0.93 : cut ? 0.73 : blocked ? 0.39 : 0.036) : blocked ? 0.16 : 0.009;
+    const chance = cut
+      ? truckGap
+        ? 0.35
+        : blocked
+          ? 0.18
+          : 0.045
+      : light
+        ? blocked
+          ? 0.35
+          : truckGap
+            ? 0.17
+            : 0.012
+        : blocked
+          ? 0.12
+          : 0.004;
     if (r() > chance) continue;
-    const value = 1 + Number(cut) * 3 + Number(truckGap) * 4 + Number(blocked) + r();
+    const value = Number(truckGap) + 2 * Number(blocked) + r();
     if (value > score) {
       score = value;
       best = { lane, cut, truckGap };
@@ -416,10 +431,57 @@ function chooseLane(s, v) {
   }
   if (!best) return;
   v.lane = best.lane;
-  v.changeSpeed = best.cut ? 2.65 : light ? 1.85 + v.pace * 0.57 : 1.22;
+  v.changeSpeed = best.cut ? 1.65 : light ? 1.28 + v.pace * 0.26 : 1.12;
   v.lastChange = { ...best, time: s.time };
   v.reconsider = s.time + 6 + r() * 8;
-  if (best.cut) s.nextCut = s.time + 4 + r() * 5;
+  if (best.cut) s.nextCut = s.time + 16 + r() * 12;
+}
+
+// A horn is for the nearest driver ahead. A driver's willingness is stable
+// across repeated taps, and the gap is checked when the driver reacts.
+export function requestWay(s) {
+  let ahead;
+  for (const v of s.traffic) {
+    if (
+      v.gap < 2 ||
+      v.gap > 48 ||
+      v.kind === "wrong" ||
+      v.fall ||
+      v.angle ||
+      Math.abs(v.x + v.shift - s.x) > v.width / 2 + 0.65
+    )
+      continue;
+    if (!ahead || v.gap < ahead.gap) ahead = v;
+  }
+  if (!ahead || ahead.event || ahead.contact || ahead.yieldAt || Math.abs(ahead.x - ahead.lane * laneWidth) > 0.4)
+    return;
+  const courtesy = random(Math.imul(s.seed, 0x9e3779b1) ^ Math.imul(ahead.id + 1, 0x85ebca6b))();
+  if (courtesy > (freight(ahead) ? 0.4 : 0.64)) return;
+  ahead.yieldAt = s.time + 0.4 + ahead.pace * 0.55;
+  ahead.reconsider = Math.max(ahead.reconsider, ahead.yieldAt + 2);
+}
+function giveWay(s, v, d) {
+  v.yieldAt = 0;
+  if (
+    v.contact ||
+    v.event ||
+    v.gap < 2 ||
+    v.gap > 52 ||
+    Math.abs(s.x - v.x) > 1.85 ||
+    v.speed < 3 ||
+    (d > -mergeDistance - v.length - 4 * v.speed && d < worksLength + 64)
+  )
+    return;
+  for (const lane of [v.lane - 1, v.lane + 1]) {
+    if (Math.abs(lane) > 1 || (v.kind === "bike" && lane === 1)) continue;
+    const { front, rear } = laneGap(s, v, lane);
+    if (front < 10 || rear < 9) continue;
+    v.lane = lane;
+    v.changeSpeed = freight(v) ? 1.14 : 1.45;
+    v.lastChange = { lane, time: s.time, yielded: true };
+    v.reconsider = s.time + 12;
+    return;
+  }
 }
 
 function moveTraffic(s, dt) {
@@ -428,6 +490,7 @@ function moveTraffic(s, dt) {
     if (eventMotion(s, v, dt, pos)) continue;
     const zone = pos >= s.next.base ? s.next : s.area;
     const d = pos - zone.works;
+    if (v.yieldAt && s.time >= v.yieldAt) giveWay(s, v, d);
     const merging = d > -mergeDistance - v.length && d < worksLength + 14;
     if (v.event === "queue" && d > worksLength + 58) v.event = "";
     if (v.event === "overtake") passPlayer(s, v, d);
@@ -447,12 +510,7 @@ function moveTraffic(s, dt) {
       const approaching = smooth((d + mergeDistance + v.length) / (mergeDistance - taper));
       const queued = approaching * smooth((worksLength + 22 - d) / 28);
       target = Math.min(target, (v.event === "queue" ? 7 : 8 + v.pace * 2.4) + 24 * (1 - queued));
-      const wrong = s.traffic.some((u) => u.kind === "wrong" && u.gap > v.gap - 15 && u.gap < v.gap + v.length + 68);
-      const center = wrong
-        ? (zone.serviceWidth - v.width) / 2 - 0.07
-        : v.kind === "bike"
-          ? -1.29
-          : (v.pace - 0.5) * 0.55;
+      const center = v.kind === "bike" ? -1.29 : (v.pace - 0.5) * 0.55;
       tx += (center - tx) * approaching * smooth((worksLength + 58 - d) / 51);
     }
     let maxMove = Infinity;
@@ -487,7 +545,8 @@ function moveTraffic(s, dt) {
 function drive(s, dt, gas, brake, steering) {
   s.mud = surface(s.area, s.distance);
   const drag = 0.21 + 0.00086 * s.speed * s.speed + s.mud * 0.8;
-  const demand = brake ? -9.6 : gas ? 5.4 - 0.096 * s.speed - drag : -drag;
+  // Keyboard pedals use zero or full pressure. A thumb can vary either.
+  const demand = brake ? -9.6 * brake : gas * (5.4 - 0.096 * s.speed) - drag;
   s.accel += (demand - s.accel) * (1 - Math.exp(-dt / (brake ? 0.065 : 0.14)));
   s.speed = clamp(s.speed + s.accel * dt, 0, 145 / 3.6);
   if (s.speed === 0 && s.accel < 0) s.accel = 0;

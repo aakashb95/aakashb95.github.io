@@ -945,14 +945,15 @@ export async function createWorld(canvas) {
       h = innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4, 2050 / w));
     renderer.setSize(w, h, false);
-    const wheelX = interior.resize(w, h);
-    rear.resize(w, h);
+    const phone = w <= h && matchMedia("(pointer: coarse)").matches;
+    const { wheelX, inset } = interior.resize(w, h, phone);
+    rear.resize(w, h, inset);
     // Skip the part of the road always covered by the opaque dashboard.
     const covered = Math.floor(Math.min(h * 0.29, w * 0.32));
     renderer.setScissor(0, covered, w, h - covered);
     renderer.setScissorTest(true);
-    focal = Math.min(0.92 * w, 1.1 * h);
-    horizon = h * (w < h ? 0.495 : 0.447);
+    focal = Math.min((phone ? 0.78 : 0.92) * w, 1.1 * h);
+    horizon = h * (phone ? 0.445 : w < h ? 0.495 : 0.447);
     camera.fov = (2 * Math.atan((0.5 * h) / focal) * 180) / Math.PI;
     camera.setViewOffset(w, h, w * 0.5 - wheelX, h * 0.5 - horizon, w, h);
     camera.updateProjectionMatrix();

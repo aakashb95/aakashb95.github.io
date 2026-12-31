@@ -4,11 +4,14 @@
   "type": "module",
   "scripts": {
     "build": "node build.js",
-    "test": "node --test simulation.test.js"
+    "test": "node --test simulation.test.js",
+    "phone": "node phone.js",
+    "test:phone": "npm run build && node phone.test.js"
   },
   "devDependencies": {
     "@fontsource/archivo-black": "6.0.1",
     "esbuild": "0.28.1",
+    "playwright": "1.65.1",
     "three": "0.180.0"
   }
 }
