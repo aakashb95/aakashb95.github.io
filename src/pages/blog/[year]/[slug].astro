@@ -4,7 +4,8 @@ import ArticleLayout from "../../../layouts/ArticleLayout.astro";
 import { formatDate, postSlug, postUrl } from "../../../lib/content";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog", ({ data }) => !data.draft);
+  // Drafts get a page in local dev so they can be previewed; production builds skip them.
+  const posts = await getCollection("blog", ({ data }) => import.meta.env.DEV || !data.draft);
   return posts.map((post) => {
     const related = posts
       .filter((candidate) => candidate.id !== post.id)

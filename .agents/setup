@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb for this Astro site: the Node version pinned in .nvmrc
+# and the npm dependencies from package-lock.json. Must stay idempotent.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+step() {
+  local name="$1"
+  shift
+  local start=$SECONDS
+  echo "==> $name"
+  "$@"
+  echo "<== $name ($((SECONDS - start))s)"
+}
+
+node_major="$(tr -d '[:space:]v' < .nvmrc)"
+node_dir="$HOME/.local/share/node-$node_major"
+
+install_node() {
+  if [[ -x "$node_dir/bin/node" ]]; then
+    echo "Node $("$node_dir/bin/node" --version) already installed"
+    return
+  fi
+  local arch version tmp
+  case "$(uname -m)" in
+    x86_64) arch=x64 ;;
+    aarch64 | arm64) arch=arm64 ;;
+    *) echo "unsupported architecture: $(uname -m)" >&2; return 1 ;;
+  esac
+  version="$(curl -fsSL https://nodejs.org/dist/index.json |
+    jq -r --arg p "v$node_major." '[.[] | select(.version | startswith($p))][0].version')"
+  tmp="$(mktemp -d)"
+  curl -fsSL "https://nodejs.org/dist/$version/node-$version-linux-$arch.tar.xz" |
+    tar -xJ -C "$tmp" --strip-components=1
+  mkdir -p "$(dirname "$node_dir")"
+  rm -rf "$node_dir"
+  mv "$tmp" "$node_dir"
+  echo "Installed Node $version"
+}
+
+# Login shells started in this repository (Amp tools, orb services) use the
+# pinned Node ahead of the orb's system Node.
+persist_path() {
+  local marker="# $repo_root: Node from .nvmrc"
+  if grep -Fqx "$marker" "$HOME/.bash_profile" 2>/dev/null; then
+    return
+  fi
+  cat >> "$HOME/.bash_profile" <<EOF
+
+$marker
+case "\$PWD/" in
+  "$repo_root"/*) case ":\$PATH:" in *":$node_dir/bin:"*) ;; *) export PATH="$node_dir/bin:\$PATH" ;; esac ;;
+esac
+EOF
+}
+
+step "Install Node $node_major" install_node
+export PATH="$node_dir/bin:$PATH"
+step "Persist Node PATH" persist_path
+step "Install npm dependencies" npm ci --no-audit --no-fund --loglevel=error

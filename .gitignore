@@ -13,3 +13,5 @@ dist/
 .astro/
 vendor
 .idea
+
+.amp/portals/

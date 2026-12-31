@@ -1,8 +1,11 @@
 ---
 const currentPath = Astro.url.pathname;
+// The photos link appears once src/assets/photos/ has at least one photo.
+const hasPhotos = Object.keys(import.meta.glob("../assets/photos/*.{jpg,jpeg,png,webp,avif}")).length > 0;
 const links = [
   { href: "/blog/", label: "blog" },
   { href: "/projects/", label: "projects" },
+  ...(hasPhotos ? [{ href: "/photos/", label: "photos" }] : []),
   { href: "/uses/", label: "uses" },
 ];
 ---

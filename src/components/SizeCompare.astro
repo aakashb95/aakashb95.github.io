@@ -1,0 +1,378 @@
+---
+import { comparisonSentence, type Place, type Shape } from "../lib/size-compare";
+
+interface Props {
+  /** File name in src/data/shapes, such as "tahoe". */
+  shape: string;
+  /** City names from the list below, or shape file names to compare against. */
+  places: string[];
+  caption?: string;
+}
+
+const cities: Record<string, [number, number]> = {
+  Mumbai: [19.076, 72.8777],
+  Pune: [18.5204, 73.8567],
+  Bengaluru: [12.9716, 77.5946],
+  Hyderabad: [17.385, 78.4867],
+};
+
+const shapeFiles = import.meta.glob<Shape>("../data/shapes/*.json", { eager: true, import: "default" });
+const findShape = (key: string) => shapeFiles[`../data/shapes/${key}.json`];
+
+const { shape: shapeKey, places: placeKeys, caption } = Astro.props;
+const shape = findShape(shapeKey);
+if (!shape) throw new Error(`Unknown shape "${shapeKey}"`);
+
+const places: Place[] = placeKeys.map((key) => {
+  const placeShape = findShape(key);
+  if (placeShape) return { name: placeShape.name, lat: placeShape.home[0], lng: placeShape.home[1], shape: placeShape };
+  const city = cities[key];
+  if (!city) throw new Error(`Unknown place "${key}"`);
+  return { name: key, lat: city[0], lng: city[1] };
+});
+places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape });
+---
+
+<figure class="size-compare" data-shape={JSON.stringify(shape)} data-places={JSON.stringify(places)}>
+  <div class="size-compare-controls">
+    <div class="size-compare-picker">
+      <select aria-label={`Move ${shape.name} to`}>
+        {places.map((place, index) => <option value={index}>{place.name}</option>)}
+        <option value="dropped" hidden disabled>Your spot</option>
+      </select>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+        ></path>
+      </svg>
+    </div>
+    <button type="button" class="size-compare-drop">Drop here</button>
+  </div>
+  <p class="size-compare-result" aria-live="polite">{comparisonSentence(shape, places[0])}</p>
+  <div class="size-compare-frame">
+    <div class="size-compare-map" aria-label={`Map comparing the size of ${shape.name}`}></div>
+    <button type="button" class="size-compare-unlock" hidden><span>Tap to move the map</span></button>
+    <button type="button" class="size-compare-lock" hidden>Done</button>
+    <p class="size-compare-hint" hidden><span>Click the map, then scroll to zoom</span></p>
+  </div>
+  <figcaption>
+    {caption ?? "Drag the blue shape anywhere. It stays its real size."}
+  </figcaption>
+</figure>
+
+<style>
+  .size-compare {
+    margin: 2rem 0;
+  }
+
+  .size-compare-controls {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .size-compare-picker {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .size-compare-picker svg {
+    grid-area: 1 / 1;
+    place-self: center end;
+    margin-inline-end: 0.875rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* 16px text stops iPhone Safari from zooming in when the list opens. */
+  .size-compare-picker select {
+    grid-area: 1 / 1;
+    appearance: none;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 1rem 2.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .size-compare-controls :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  .size-compare-controls button,
+  .size-compare-frame button {
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .size-compare-result {
+    min-height: 1.65em;
+    margin: 0.75rem 0;
+    font-weight: 600;
+  }
+
+  .size-compare-frame {
+    position: relative;
+  }
+
+  .size-compare-map {
+    height: min(62vh, 460px);
+    min-height: 280px;
+    border: 1px solid var(--line);
+  }
+
+  .size-compare-lock {
+    position: absolute;
+    z-index: 1000;
+    top: 0.6rem;
+    right: 0.6rem;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+  }
+
+  /* Covers the whole locked map: a swipe scrolls the page, a tap unlocks the map. */
+  .size-compare-frame .size-compare-unlock {
+    position: absolute;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: start center;
+    padding: 0.75rem 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .size-compare-unlock span {
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 70%);
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .size-compare-hint {
+    position: absolute;
+    z-index: 1000;
+    top: 0.75rem;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .size-compare-hint span {
+    display: block;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 70%);
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .size-compare-hint[hidden],
+  .size-compare-frame button[hidden] {
+    display: none;
+  }
+
+  /* The site styles every image inside a post; map tiles must stay untouched. */
+  .size-compare-map :global(img) {
+    margin: 0;
+    border: 0;
+  }
+
+  /* A 44px touch target around a smaller visible dot. */
+  .size-compare-map :global(.size-compare-handle) {
+    display: grid;
+    place-items: center;
+    cursor: grab;
+  }
+
+  .size-compare-map :global(.size-compare-handle span) {
+    width: 22px;
+    height: 22px;
+    border: 3px solid #1649b8;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .size-compare figcaption {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+</style>
+
+<script>
+  import "leaflet/dist/leaflet.css";
+  import { comparisonSentence, ringsAt, type Place, type Shape } from "../lib/size-compare";
+
+  const MOVING_COLOR = "#1649b8";
+  const COMPARED_COLOR = "#d9480f";
+
+  async function setUp(figure: HTMLElement) {
+    const { default: L } = await import("leaflet");
+    const shape: Shape = JSON.parse(figure.dataset.shape ?? "{}");
+    const places: Place[] = JSON.parse(figure.dataset.places ?? "[]");
+    const mapElement = figure.querySelector<HTMLElement>(".size-compare-map");
+    const result = figure.querySelector<HTMLElement>(".size-compare-result");
+    const unlockButton = figure.querySelector<HTMLButtonElement>(".size-compare-unlock");
+    const lockButton = figure.querySelector<HTMLButtonElement>(".size-compare-lock");
+    const picker = figure.querySelector<HTMLSelectElement>("select");
+    const dropButton = figure.querySelector<HTMLButtonElement>(".size-compare-drop");
+    const hint = figure.querySelector<HTMLElement>(".size-compare-hint");
+    if (!mapElement || !result || !unlockButton || !lockButton || !picker || !dropButton) return;
+
+    // On touch screens a one-finger swipe should scroll the page, not the map,
+    // so the map starts locked and the reader unlocks it on purpose.
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+
+    const map = L.map(mapElement, { scrollWheelZoom: false, zoomSnap: 0.25 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+    const compared = L.polygon([], { color: COMPARED_COLOR, weight: 2, dashArray: "6 4", fillOpacity: 0.15 }).addTo(
+      map
+    );
+    const moving = L.polygon([], { color: MOVING_COLOR, weight: 2, fillOpacity: 0.25 }).addTo(map);
+    const handle = L.marker([0, 0], {
+      draggable: true,
+      title: `Drag to move ${shape.name}`,
+      icon: L.divIcon({ className: "size-compare-handle", html: "<span></span>", iconSize: [44, 44] }),
+    }).addTo(map);
+
+    const moveTo = (lat: number, lng: number) => {
+      moving.setLatLngs(ringsAt(shape.rings, lat, lng));
+      handle.setLatLng([lat, lng]);
+    };
+
+    handle.on("drag", () => {
+      const { lat, lng } = handle.getLatLng();
+      moving.setLatLngs(ringsAt(shape.rings, lat, lng));
+    });
+
+    const markDropped = () => {
+      compared.setLatLngs([]);
+      result.textContent = `${shape.name} on your spot.`;
+      picker.value = "dropped";
+    };
+
+    // Dragging the shape itself moves it, with a mouse or a finger. Dragging anywhere else pans the map.
+    const dragShape = (event: PointerEvent) => {
+      if (!map.dragging.enabled()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      map.dragging.disable();
+      const start = handle.getLatLng();
+      const pointerStart = map.mouseEventToLatLng(event);
+      let moved = false;
+      const follow = (moveEvent: PointerEvent) => {
+        moved = true;
+        const point = map.mouseEventToLatLng(moveEvent);
+        moveTo(start.lat + point.lat - pointerStart.lat, start.lng + point.lng - pointerStart.lng);
+      };
+      const stop = () => {
+        document.removeEventListener("pointermove", follow);
+        document.removeEventListener("pointerup", stop);
+        document.removeEventListener("pointercancel", stop);
+        map.dragging.enable();
+        if (moved) markDropped();
+      };
+      document.addEventListener("pointermove", follow);
+      document.addEventListener("pointerup", stop);
+      document.addEventListener("pointercancel", stop);
+    };
+    // Leaflet creates the shape's element only once the map has a position.
+    map.whenReady(() => {
+      const shapeElement = moving.getElement();
+      shapeElement?.addEventListener("pointerdown", dragShape as EventListener);
+      // Leaflet starts a map drag from touchstart or mousedown, so keep those from reaching the map.
+      for (const type of ["touchstart", "mousedown"]) {
+        shapeElement?.addEventListener(type, (event) => event.stopPropagation());
+      }
+    });
+    handle.on("dragend", () => markDropped());
+
+    const setLocked = (locked: boolean) => {
+      for (const control of [map.dragging, map.touchZoom, map.doubleClickZoom, handle.dragging]) {
+        if (locked) control?.disable();
+        else control?.enable();
+      }
+      unlockButton.hidden = !locked;
+      lockButton.hidden = locked;
+    };
+
+    if (touch) {
+      setLocked(true);
+      unlockButton.addEventListener("click", () => setLocked(false));
+      lockButton.addEventListener("click", () => setLocked(true));
+    } else if (hint) {
+      // With a mouse or trackpad, scrolling over the map scrolls the page until the reader clicks the map.
+      // After a click, scrolling zooms the map, as on most map sites, until the pointer leaves the map.
+      let hintTimer = 0;
+      mapElement.addEventListener("pointerdown", () => {
+        map.scrollWheelZoom.enable();
+        hint.hidden = true;
+      });
+      mapElement.addEventListener("pointerleave", () => map.scrollWheelZoom.disable());
+      mapElement.addEventListener("wheel", () => {
+        if (map.scrollWheelZoom.enabled()) return;
+        hint.hidden = false;
+        clearTimeout(hintTimer);
+        hintTimer = window.setTimeout(() => (hint.hidden = true), 1500);
+      });
+    }
+
+    const show = (index: number) => {
+      const place = places[index];
+      moveTo(place.lat, place.lng);
+      const other = place.shape && place.shape.name !== shape.name ? place.shape : undefined;
+      compared.setLatLngs(other ? ringsAt(other.rings, place.lat, place.lng) : []);
+      const bounds = moving.getBounds();
+      if (other) bounds.extend(compared.getBounds());
+      map.fitBounds(bounds, { padding: [20, 20] });
+      result.textContent = comparisonSentence(shape, place);
+      picker.value = String(index);
+    };
+
+    // The reader moves the map anywhere, such as their own city, and drops the shape in the middle.
+
+    const dropHere = () => {
+      const { lat, lng } = map.getCenter();
+      moveTo(lat, lng);
+      markDropped();
+    };
+
+    picker.addEventListener("change", () => show(Number(picker.value)));
+    dropButton.addEventListener("click", dropHere);
+    show(0);
+  }
+
+  // Load the map library only when a map is about to scroll into view.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        setUp(entry.target as HTMLElement);
+      });
+    },
+    { rootMargin: "300px" }
+  );
+
+  document.querySelectorAll<HTMLElement>(".size-compare").forEach((figure) => observer.observe(figure));
+</script>
