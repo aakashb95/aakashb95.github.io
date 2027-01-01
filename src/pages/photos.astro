@@ -4,9 +4,11 @@ import { getImage } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import photoDetails from "../data/photos.json";
 
-// Drop a photo into src/assets/photos/ and it shows up here, newest first. Name it
+// Drop a photo into src/assets/photos/ and it shows up here. Name it
 // "2026-10-02-sutro-tower.jpg": the date and the description come from the file name.
 // src/data/photos.json can add more, keyed by file name. Every field is optional.
+// The order in that file is the order on the page, so move an entry up to show it sooner.
+// Photos that are not in the file come last, newest first.
 // The repository is public, so remove the GPS location from a photo before adding it.
 interface Details {
   alt?: string;
@@ -20,6 +22,8 @@ interface Details {
 
 const initialTiles = 4;
 const details: Record<string, Details> = photoDetails;
+const ranks = new Map(Object.keys(details).map((name, index) => [name, index]));
+const rank = (name: string) => ranks.get(name) ?? ranks.size;
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/photos/*.{jpg,jpeg,png,webp,avif}", {
   eager: true,
 });
@@ -42,7 +46,7 @@ const photos = await Promise.all(
           .trim();
       return { ...info, name, taken, alt, image: file.default };
     })
-    .sort((a, b) => b.taken.localeCompare(a.taken) || b.name.localeCompare(a.name))
+    .sort((a, b) => rank(a.name) - rank(b.name) || b.taken.localeCompare(a.taken) || b.name.localeCompare(a.name))
     .map(async (photo) => {
       const { width, height } = photo.image;
       const scale = Math.min(1, 2000 / Math.max(width, height));
@@ -55,10 +59,14 @@ const photos = await Promise.all(
 );
 ---
 
-<BaseLayout title="photos" description="Some of my favourite photos, newest first.">
+<BaseLayout title="photos" description="Some of my favourite photos.">
   <header class="page-header">
     <h1>photos</h1>
-    <p>Some of my favourite photos, newest first.</p>
+    <p>
+      Some of my favourite photos. I borrowed the design of this page from <a href="https://sharif.io/photos"
+        >sharif.io</a
+      >.
+    </p>
   </header>
   {photos.length === 0 && import.meta.env.DEV && <p>Add photos to src/assets/photos/ and they will show up here.</p>}
   <div class="wall">

@@ -21,6 +21,31 @@ Run the full production validation with `npm test`. It type-checks the site, bui
 
 The editor fields and media rules live in `.pages.yml`. The same Markdown can still be edited from an IDE, GitHub, or an AI coding tool.
 
+## Update the photo wall
+
+The photos at `/photos/` are files in this repository. Pages CMS does not manage them, so change them from a computer or ask an AI coding tool to follow these steps.
+
+To add a photo:
+
+1. Export it from the Photos app. Choose a name with the date and a short description, such as `2027-03-14-blue-door.jpg`.
+2. Make a smaller JPEG copy in the photos folder:
+
+   ```bash
+   sips -s format jpeg -Z 2400 ~/Downloads/photo.heic --out src/assets/photos/2027-03-14-blue-door.jpg
+   ```
+
+3. Remove the location and camera data. This repository is public, so never commit a photo before this step. Install the tool once with `brew install exiftool`.
+
+   ```bash
+   exiftool -overwrite_original -all= --icc_profile:all -tagsfromfile @ -orientation src/assets/photos/2027-03-14-blue-door.jpg
+   ```
+
+4. Add an entry to `src/data/photos.json`, with the file name as its key. Copy an existing entry and change its details. Every field is optional. Without an entry, the photo appears at the end of the page and takes its description from the file name.
+5. Run `npm run dev` and look at the page, then run `npm test`.
+6. Commit and push to `master` to publish.
+
+The order of the entries in `src/data/photos.json` is the order on the page. Move an entry up or down to move its photo. To remove a photo, delete both the file and its entry. A removed photo stays in the Git history once it has been pushed.
+
 ## Cloudflare setup
 
 The deployment workflow expects these GitHub Actions repository secrets:
