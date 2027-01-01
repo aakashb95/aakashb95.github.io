@@ -18,6 +18,7 @@ interface Details {
   palette?: string[];
 }
 
+const initialTiles = 4;
 const details: Record<string, Details> = photoDetails;
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/photos/*.{jpg,jpeg,png,webp,avif}", {
   eager: true,
@@ -46,7 +47,7 @@ const photos = await Promise.all(
       const { width, height } = photo.image;
       const scale = Math.min(1, 2000 / Math.max(width, height));
       const [tile, full] = await Promise.all([
-        getImage({ src: photo.image, widths: [400, 800], width: 800, format: "webp" }),
+        getImage({ src: photo.image, widths: [400, 560, 800], width: 400, format: "webp" }),
         getImage({ src: photo.image, width: Math.round(width * scale), format: "webp" }),
       ]);
       return { ...photo, tile, full, width, height };
@@ -81,15 +82,26 @@ const photos = await Promise.all(
               style={{ "background-color": photo.palette?.[0] }}
             >
               <img
-                src={photo.tile.src}
-                srcset={photo.tile.srcSet.attribute}
-                sizes="(min-width: 900px) 33vw, 50vw"
+                src={
+                  index < initialTiles
+                    ? photo.tile.src
+                    : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+                }
+                srcset={index < initialTiles ? photo.tile.srcSet.attribute : undefined}
+                data-srcset={index >= initialTiles ? photo.tile.srcSet.attribute : undefined}
+                sizes="(min-width: 1712px) 556px, (min-width: 900px) calc((100vw - 2rem - 12px) / 3), calc((100vw - 2rem - 6px) / 2)"
                 width={photo.width}
                 height={photo.height}
                 alt={photo.alt}
-                loading={index < 6 ? "eager" : "lazy"}
                 decoding="async"
               />
+              {index >= initialTiles && (
+                <noscript>
+                  <span class="description" aria-hidden="true">
+                    {photo.alt}
+                  </span>
+                </noscript>
+              )}
               {photo.taken && (
                 <span class="stamp">
                   {formatDate(photo.taken, { day: "numeric", month: "short", year: "numeric" })}
@@ -175,6 +187,15 @@ const photos = await Promise.all(
     margin: 0;
     border: 0;
     object-fit: cover;
+  }
+
+  .description {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    padding: 0.5rem;
+    background: var(--background);
+    font-size: 0.875rem;
   }
 
   .stamp {
@@ -322,6 +343,21 @@ const photos = await Promise.all(
   const viewer = document.querySelector<HTMLDialogElement>("[data-viewer]");
   const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-photo]")];
 
+  // Native lazy loading can queue several screens of photos on slow connections.
+  const tiles = new IntersectionObserver(
+    (entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const image = entry.target as HTMLImageElement;
+        image.srcset = image.dataset.srcset!;
+        image.removeAttribute("data-srcset");
+        observer.unobserve(image);
+      }
+    },
+    { rootMargin: "240px 0px" }
+  );
+  document.querySelectorAll(".wall img[data-srcset]").forEach((image) => tiles.observe(image));
+
   if (viewer && links.length > 0) {
     const find = <T extends HTMLElement>(selector: string) => viewer.querySelector<T>(selector)!;
     const print = find("[data-print]");
@@ -357,8 +393,6 @@ const photos = await Promise.all(
           })
       );
       find("[data-count]").textContent = `${current + 1} / ${links.length}`;
-
-      for (const step of [1, -1]) new Image().src = links[(current + step + links.length) % links.length].href;
     };
 
     links.forEach((link, index) =>
