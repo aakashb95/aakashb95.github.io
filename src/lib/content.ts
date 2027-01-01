@@ -20,6 +20,10 @@ export function assetUrl(path: string) {
   return `/${path.replace(/^\/?(?:assets\/)?/, "")}`;
 }
 
+// Every post and project has its own link preview image, made by src/pages/og.
+export const previewSize = { width: 1200, height: 630 };
+export const previewPath = (pageUrl: string) => `/og${pageUrl.replace(/\/$/, "")}.jpg`;
+
 export const formatDate = (date: Date) =>
   new Intl.DateTimeFormat("en", {
     day: "2-digit",

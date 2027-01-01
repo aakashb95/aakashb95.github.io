@@ -48,6 +48,12 @@ for (const file of htmlFiles) {
   }
 }
 
+// Link previews need a picture. The pages in public/embeds are not part of the blog.
+for (const file of htmlFiles) {
+  const image = (await readFile(file, "utf8")).match(/property="og:image" content="([^"]+)"/)?.[1];
+  if (image && !(await exists(join(root, new URL(image).pathname)))) errors.push(`${file}: missing preview ${image}`);
+}
+
 const homepage = await readFile(join(root, "index.html"), "utf8");
 const homepageScripts = [...homepage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 const homepageScriptBytes = Buffer.byteLength(homepageScripts.map((match) => match[1]).join(""));

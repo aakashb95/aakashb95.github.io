@@ -21,6 +21,10 @@ Run the full production validation with `npm test`. It type-checks the site, bui
 
 The editor fields and media rules live in `.pages.yml`. The same Markdown can still be edited from an IDE, GitHub, or an AI coding tool.
 
+## Link previews
+
+The picture that shows when someone shares a link is made during the build. Each post gets its title over a photo. To choose the photo, set `cover` in the post to a file in `src/assets`, such as `photos/2026-09-17-birds-at-dusk.jpg`, or upload a **Social image** in Pages CMS. Posts without a cover use the default photo in `src/pages/og/[...path].jpg.ts`.
+
 ## Update the photo wall
 
 The photos at `/photos/` are files in this repository. Pages CMS does not manage them, so change them from a computer or ask an AI coding tool to follow these steps.

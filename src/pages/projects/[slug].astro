@@ -1,7 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import ArticleLayout from "../../layouts/ArticleLayout.astro";
-import { assetUrl, projectSlug } from "../../lib/content";
+import { previewPath, projectSlug, projectUrl } from "../../lib/content";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects");
@@ -17,7 +17,7 @@ const { Content } = await render(project);
 <ArticleLayout
   title={project.data.title}
   description={project.data.description}
-  image={assetUrl(project.data.img)}
+  image={previewPath(projectUrl(project))}
   eyebrow={project.data.status === "decommissioned" ? "decommissioned" : undefined}
   backHref="/projects/"
   backLabel="projects"

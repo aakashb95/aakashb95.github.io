@@ -27,9 +27,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "latest",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@types/leaflet": "^1.9.22",
     "prettier": "latest",
     "prettier-plugin-astro": "latest",
+    "satori": "^0.67.2",
     "typescript": "latest"
   }
 }

@@ -5,6 +5,7 @@ title: Vibe coded a multiplayer cards game
 date: 2025-07-17 12:31:00
 description: A note on vibe coding with Claude Code
 tags: [tech, llm]
+cover: photos/2026-10-02-red-clouds.jpg
 ---
 
 ### Why and what did I vibe code?

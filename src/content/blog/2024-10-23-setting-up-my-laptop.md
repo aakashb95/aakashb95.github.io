@@ -5,6 +5,7 @@ title: Dev Setup for macOS and Linux
 date: 2024-10-23 17:01:00
 description: A comprehensive guide to setting up a development environment on macOS and Linux, including package managers, productivity tools, development tools, and useful shortcuts
 tags: [tech]
+cover: photos/2026-09-17-city-in-the-mist.jpg
 ---
 
 Here's a rundown of the tools and applications I use to set up my development environment on both macOS and Linux. These have proven useful in my workflow, but your mileage may vary.

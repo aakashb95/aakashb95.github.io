@@ -1,7 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import ArticleLayout from "../../../layouts/ArticleLayout.astro";
-import { formatDate, postSlug, postUrl } from "../../../lib/content";
+import { formatDate, postSlug, postUrl, previewPath } from "../../../lib/content";
 import { readingStats } from "../../../lib/reading";
 
 export async function getStaticPaths() {
@@ -38,7 +38,7 @@ const reading = readingStats(post.body ?? "", headings);
   description={post.data.description}
   date={post.data.date}
   tags={post.data.tags}
-  image={post.data.cover}
+  image={previewPath(postUrl(post))}
   backHref="/blog/"
   backLabel="blog"
   headings={headings}
