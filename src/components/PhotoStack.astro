@@ -5,10 +5,18 @@
 import type { ImageMetadata } from "astro";
 import { Image } from "astro:assets";
 
+interface Framing {
+  angle: number;
+  filter?: string;
+  // Percentage coordinates in the displayed photo, after rotation.
+  landmarks?: { label: string; x: number; y: number }[];
+}
+
 interface Photo {
   src: ImageMetadata | string;
   alt: string;
   video?: boolean;
+  framing?: Framing;
 }
 
 interface Props {
@@ -17,7 +25,9 @@ interface Props {
   // A folder under src/assets/blog, such as "landscapes/sunset".
   folder?: string;
   placeholders?: number;
-  // One label per placeholder card, such as where each photo was taken.
+  // Optional adjustments by filename. Leave the original travel photos intact.
+  framing?: Record<string, Framing>;
+  // One label per slide, in filename order.
   labels?: string[];
 }
 
@@ -38,11 +48,26 @@ const folderPhotos: Photo[] = folder
         src: blogImages[path]?.default ?? blogVideos[path],
         alt: labels[index] ?? (all.length === 1 ? caption : `${caption}, ${index + 1} of ${all.length}`),
         video: path in blogVideos,
+        framing: Astro.props.framing?.[path.slice(path.lastIndexOf("/") + 1)],
       }))
   : [];
 if (folder && folderPhotos.length === 0) throw new Error(`PhotoStack: no images in src/assets/blog/${folder}`);
 const photos = Astro.props.photos ?? folderPhotos;
 const cards = photos.length > 0 ? photos : Array.from({ length: placeholders }, () => undefined);
+// Crop just enough to hide the corners after levelling a photo. A quarter
+// turn also swaps the sides of the box that object-fit uses for the photo.
+function frameStyle(src: ImageMetadata, { angle, filter }: Framing) {
+  const ratio = src.width / src.height;
+  const radians = Math.abs((angle * Math.PI) / 180);
+  const quarterTurn = Math.abs(angle) === 90;
+  const scale = Math.cos(radians) + Math.max(ratio, 1 / ratio) * Math.sin(radians);
+  return {
+    "--ratio": quarterTurn ? 1 / ratio : ratio,
+    "--rotation": `rotate(${angle}deg) scale(${scale})`,
+    "--filter": filter,
+  };
+}
+
 const portrait =
   photos.length > 0 && photos.every(({ src, video }) => video || (typeof src !== "string" && src.height > src.width));
 ---
@@ -56,7 +81,7 @@ const portrait =
   >
     {
       cards.map((photo, index) => (
-        <div class="slide">
+        <div class:list={["slide", { framed: photo?.framing }]}>
           {photo === undefined ? (
             <span class="photo-stack-placeholder" style={`--shade: ${12 + (index % 3) * 8}%`}>
               {labels[index] ?? `photo ${index + 1} of ${cards.length}`}
@@ -66,13 +91,20 @@ const portrait =
           ) : typeof photo.src === "string" ? (
             <img src={photo.src} alt={photo.alt} loading="lazy" draggable="false" />
           ) : (
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              widths={[480, 960, 1440]}
-              sizes="(min-width: 720px) 680px, 100vw"
-              draggable="false"
-            />
+            <span class="photo" style={photo.framing && frameStyle(photo.src, photo.framing)}>
+              <Image
+                src={photo.src}
+                alt={photo.alt}
+                widths={[480, 960, 1440]}
+                sizes="(min-width: 720px) 680px, 100vw"
+                draggable="false"
+              />
+              {photo.framing?.landmarks?.map(({ label, x, y }) => (
+                <span class="landmark" aria-hidden="true" style={{ left: `${x}%`, top: `${y}%` }}>
+                  {label}
+                </span>
+              ))}
+            </span>
           )}
         </div>
       ))
@@ -135,6 +167,63 @@ const portrait =
     margin: 0;
     border: 0;
     object-fit: contain;
+  }
+
+  .framed {
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+
+  .framed .photo {
+    position: relative;
+    overflow: hidden;
+    width: min(100cqw, 100cqh * var(--ratio));
+    aspect-ratio: var(--ratio);
+  }
+
+  .framed .photo :global(img) {
+    transform: var(--rotation);
+    filter: var(--filter, none);
+  }
+
+  .landmark {
+    --radius: clamp(6px, 2.3cqh, 13px);
+    --stem: clamp(12px, 4cqh, 24px);
+    position: absolute;
+    transform: translate(-50%, calc(-100% - var(--stem) - var(--radius)));
+    padding: 0.25em 0.65em;
+    border-radius: 1em;
+    background: rgb(12 16 22 / 90%);
+    color: white;
+    font: 500 clamp(11px, 2.5cqh, 14px) / 1.35 var(--sans);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .landmark::before,
+  .landmark::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 3px #0009;
+  }
+
+  .landmark::before {
+    top: 100%;
+    width: 1.5px;
+    height: var(--stem);
+    background: white;
+  }
+
+  .landmark::after {
+    top: calc(100% + var(--stem));
+    box-sizing: border-box;
+    width: calc(2 * var(--radius));
+    aspect-ratio: 1;
+    border: 1.5px solid white;
+    border-radius: 50%;
   }
 
   @media (max-width: 600px) {

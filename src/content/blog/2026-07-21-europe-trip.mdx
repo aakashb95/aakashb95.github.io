@@ -1,0 +1,600 @@
+---
+title: Our first trip to Europe
+description: Priyanka and I spent ten days in Europe. We travelled slow.
+date: 2026-07-21 12:00:00
+tags: [travel]
+draft: false
+---
+
+import PhotoStack from "../../components/PhotoStack.astro";
+import ReadingMode from "../../components/ReadingMode.astro";
+import trainDelay from "../../assets/blog/europe-trip/ice-200-delay.mp3?url";
+import trainBistro from "../../assets/blog/europe-trip/ice-200-bistro.mp3?url";
+import dieselVideo from "../../assets/blog/europe-trip/diesel-pump.mp4?url";
+import dieselPoster from "../../assets/blog/europe-trip/diesel.jpg";
+import dieselCaptions from "../../assets/blog/europe-trip/diesel.vtt?url";
+import streamVideo from "../../assets/blog/europe-trip/stream/01-water.mp4?url";
+import streamPoster from "../../assets/blog/europe-trip/stream-poster.jpg";
+import streamCaptions from "../../assets/blog/europe-trip/stream.vtt?url";
+
+<ReadingMode />
+
+==In June 2026, Priyanka and I travelled abroad together for the first time.==
+
+I have been reading travel blogs since 2011, I think. I would read whatever my relatives wrote about their trips as well. A lot of my knowledge of European geography, of course, comes from watching football.
+
+## The plan
+
+One thing I was very sure of was that I did not want to do one of those "11 countries in 11 days" trips. I wanted to stay in a small town for a few days and do pretty much nothing. We could always come back.
+
+==We had decided to spend ten days in Germany and Austria.==
+
+In January I found a good deal on Lufthansa. We would fly from Mumbai to Frankfurt and come back from Munich. Kartik, a very close friend of mine, stays in Düsseldorf and had been asking me to come over for the longest time. He sent us an invitation and we applied for a visa to visit friends and family. We did the paperwork in February with [Out of Office Daku](https://x.com/outofofficedaku). We got our visas in a day.
+
+I did not want to spend an entire day getting from one end of Germany to Austria. I found an overnight train called the ÖBB Nightjet with little sleeping pods. There was some work going on along the route and I had to wait till about two months before the trip to book the train.
+
+Both of us wanted to wear something different every day. We went shopping for the trip and ended up with two big trolleys. So I reserved seats on every train I could.
+
+## We got Deutsche Bahned
+
+I was quite excited about flying on an Airbus A340. We got the A340-300. I was hoping for the A340-600 with the washrooms downstairs, but I will take an aircraft with four engines any day. Economy was 2-4-2, so Priyanka and I had a window and an aisle seat to ourselves.
+
+Eight and a half hours was the longest I had ever been on a flight. It was a breeze. I liked the food and the crew were very sweet. I saw the Caspian Sea and spent a fair amount of time looking at the map on the screen. Every now and then I would see the name of a football club.
+
+When I took the second photo, I thought we were flying over Bucharest. I could also see what looked like a football stadium.
+
+I checked later and I was right about both :D It was Steaua Stadium. The massive building towards the bottom of the photo is the Palace of Parliament and the church right behind it is Romania's National Cathedral.
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="window-seat" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="9" edgeMode="duplicate" result="haze" />
+      <feComposite in="SourceGraphic" in2="haze" operator="arithmetic" k2="1.38" k3="-0.38" result="clear" />
+      <feGaussianBlur in="clear" stdDeviation="0.9" edgeMode="duplicate" result="soft" />
+      <feComposite in="clear" in2="soft" operator="arithmetic" k2="1.55" k3="-0.55" />
+    </filter>
+  </defs>
+</svg>
+
+<PhotoStack
+  caption="The view on the way to Frankfurt"
+  folder="europe-trip/frankfurt"
+  framing={{
+    "01.jpg": { angle: 2.7, filter: "saturate(0.78) sepia(0.09) brightness(0.94) contrast(1.32) url(#window-seat)" },
+    "02.jpg": {
+      angle: -90,
+      filter: "saturate(0.4) sepia(0.16) brightness(0.84) contrast(2.45) url(#window-seat)",
+      landmarks: [
+        { label: "Steaua Stadium", x: 52.9, y: 40.3 },
+        { label: "National Cathedral", x: 49.9, y: 67.9 },
+      ],
+    },
+    "03-turbines.jpg": { angle: 1.3, filter: "saturate(0.74) sepia(0.1) brightness(0.96) contrast(1.58) url(#window-seat)" },
+    "04-cloverleaf.jpg": { angle: -2.4, filter: "saturate(0.88) sepia(0.05) contrast(1.16) url(#window-seat)" },
+  }}
+  labels={[
+    "The view past the wing on the Mumbai to Frankfurt flight",
+    "Bucharest from the plane. Steaua Stadium is just above the centre. Below it are Romania's National Cathedral and the Palace of Parliament.",
+    "Wind turbines peeking through the clouds over fields and a village",
+    "A cloverleaf interchange in the woods through the plane window",
+  ]}
+/>
+
+We met a family friend at Frankfurt airport and went to catch our train to Düsseldorf.
+
+==Our first train in Germany was delayed and then cancelled.== I had very diligently booked seats on a train that no longer existed. There was another one in half an hour or so and we went looking for seats on it. We ended up an hour and a half late.
+
+==I found it quite funny how apologetic the driver sounded. I still have two of his announcements in Voice Memos.== We were only half an hour late when I recorded the first one.
+
+<div class="recordings" id="ice-200">
+  <figure>
+    <audio controls preload="metadata" src={trainDelay} aria-label="The delay on ICE 200 near Cologne" />
+    <figcaption>Our train driver explains how a traffic jam at Cologne station left us stuck on a bridge.</figcaption>
+  </figure>
+  <figure>
+    <audio controls preload="metadata" src={trainBistro} aria-label="The apology about the wait for food in first class" />
+    <figcaption>Seven minutes later he was apologising for the wait for food in first class.</figcaption>
+  </figure>
+</div>
+
+Kartik and Rishabh came to pick us up. It was cold, windy and raining in Düsseldorf. In my head a European summer was an Indian winter, so I had packed accordingly. I had also packed a pair of shorts in case it got warm. I was okay in my windcheater. Priyanka needed a lot more than that.
+
+I think it was at Kartik's place that I first understood what quiet meant. Whether I am in Mumbai or Pune, there is always some construction going on or somebody honking on the road. As I write this, there is a DJ playing in the society next to ours.
+
+I think our senses are so overloaded back home that we barely notice any of this. ==At Kartik's place I could hear myself gulp.== I was suddenly very aware of every little sound I was making.
+
+There was no fan. There was no mosquito net either. You just tilted the window open from the top and left it like that.
+
+It started raining again, so we went into a bar to watch Mexico play South Africa in the opening game of the World Cup. We also had ramen that evening.
+
+<PhotoStack
+  caption="Our first evening in Düsseldorf"
+  folder="europe-trip/duesseldorf"
+  framing={{
+    "01-mural.jpg": { angle: 1.35 },
+    "02-rain.jpg": { angle: -0.65 },
+    "03-rhine.jpg": { angle: 0.4 },
+  }}
+  labels={[
+    "A blue and orange bird painted on a wall across the street",
+    "A street corner in Düsseldorf after the rain",
+    "The tower and the bridge across the Rhine under a grey sky",
+  ]}
+/>
+
+My biggest complaint about Europe is the smoking. I came all the way from Mumbai for the clean air and someone was blowing 400 AQI straight into my face.
+
+We walked to a café the next morning. It was quite something to hear Kartik, a Gujarati, speak fluent German. We had a cheese sandwich and a slice of chocolate wheat cake.
+
+I loved how walkable Düsseldorf was. I also managed to walk into a cycle lane and had a cyclist whizz past me. Rite of passage, I guess.
+
+<PhotoStack
+  caption="Breakfast and the walk back in Düsseldorf"
+  folder="europe-trip/cafe"
+  framing={{
+    "03-tram.jpg": { angle: -0.55 },
+  }}
+  labels={[
+    "A toasted cheese sandwich with basil on top",
+    "A slice of chocolate wheat cake and a cup of coffee",
+    "A tram turning the corner in Düsseldorf",
+  ]}
+/>
+
+## Cologne
+
+On the way to Cologne I wanted to see Bayer Leverkusen's stadium, so we stopped there as well.
+
+<PhotoStack
+  caption="A small detour to the BayArena"
+  folder="europe-trip/leverkusen"
+  framing={{
+    "01.jpg": { angle: 1.35 },
+    "02-wide.jpg": { angle: -0.85 },
+    "03-road.jpg": { angle: -0.75 },
+  }}
+  labels={["The entrance to Bayer Leverkusen's stadium", "A wide view of the BayArena and its roof from across the road", "The stadium through the trees along the footpath"]}
+/>
+
+A friend had suggested we go all the way up one of the towers of the Kölner Dom, the cathedral right outside Cologne station. You keep going round and round on this narrow staircase for what feels like half an hour. It gets quite claustrophobic. Good cardio though.
+
+It was raining one minute and the next you could see for kilometres. I could have spent quite some time on the Hohenzollern Bridge just watching the trains come in and out of the station. There are locks all over the bridge. I even got an ICE, one of their high speed trains, in the background of my photo :D
+
+<PhotoStack
+  caption="The Kölner Dom and the trains at Cologne station"
+  folder="europe-trip/cologne"
+  framing={{
+    "01-spires.jpg": { angle: -0.95 },
+    "03.jpg": { angle: 0.65 },
+    "04-train.jpg": { angle: -0.5 },
+  }}
+  labels={["Looking up at the twin spires of Cologne Cathedral", "The vaulted ceiling inside the cathedral", "The railway bridge seen through an opening in the cathedral tower", "A red train rounding the bend by Cologne station"]}
+/>
+
+==I had rented a Fujifilm X100VI for the trip. I was quite happy with how the photos were turning out.==
+
+We had pizza and drove back to Düsseldorf. It was past 9 pm and there was still daylight. On the way back I filled diesel in the car myself for the first time in my life. I was so conscious of getting it wrong that I asked Kartik if I had to press the lever just to pick up the nozzle.
+
+<video
+  src={dieselVideo}
+  poster={dieselPoster.src}
+  aria-label="Kartik talks me through filling diesel for the first time"
+  controls
+  playsinline
+  preload="none"
+  style="display:block;max-width:26rem;aspect-ratio:3/4;margin:1.5rem auto;background:#111"
+>
+  <track kind="captions" src={dieselCaptions} srclang="en" label="English" />
+</video>
+
+You fill up, leave the car at the pump and walk into the shop to pay. ==What stops you from just driving off?== I guess that is what people mean by a high trust society.
+
+The petrol pump was well outside the city limits and everything in the shop was expensive, even the packaged stuff. I am so used to turning a packet around and checking the MRP (maximum retail price) back home. Here there was no MRP on the packet.
+
+## Amsterdam
+
+==We had planned to go to Dortmund over the weekend. Kartik suggested we go to Amsterdam on Saturday and spend the night on a houseboat.==
+
+Before we left Düsseldorf, we picked up breakfast at REWE. We stood in the car park and used the car as a table. I still remember how good that croissant was.
+
+<PhotoStack caption="Breakfast in the REWE car park in Düsseldorf" folder="europe-trip/rewe" labels={["Croissants and other pastries at the bakery counter", "Breakfast on the roof of the car, filmed through my glasses"]} />
+
+On the Autobahn, Kartik touched 170 or 180 km/h. What fascinated me was how quickly people got out of the fast lane after overtaking. At 170 there was still someone who wanted to go faster than you. We crossed into the Netherlands and suddenly we were doing 100.
+
+The houseboat was in Wormer, across the river from Wormerveer. It had a hair dryer, an iron and very good Wi-Fi. There was a bed for two and a sofa that opened out into another bed. There was absolutely no place for our trolleys. We left them in the car parked right next to the boat.
+
+<PhotoStack
+  caption="Our home for the night in Wormer"
+  folder="europe-trip/boat"
+  framing={{
+    "02-kitchen.jpg": { angle: 1.2 },
+    "03-cabin.jpg": { angle: -3.9 },
+    "04-river.jpg": { angle: 0.4 },
+    "05-wheelhouse.jpg": { angle: 2 },
+  }}
+  labels={[
+    "A little silver car and pots of flowers by the steps to the boat",
+    "The kitchen and the steps up to the deck",
+    "A bed tucked under a porthole in the cabin",
+    "The houses and boats across the river",
+    "A wooden steering wheel and a cushioned bench in the wheelhouse",
+  ]}
+/>
+
+We took the train to Amsterdam. After Düsseldorf, Amsterdam felt ridiculously crowded. You could smell weed everywhere. We got the famous fries with a generous helping of cheese and, at least in our case, an even more generous helping of salt.
+
+By the time we got around to the museums, the Rijksmuseum was closing. The boat rides were absurdly expensive so we walked along the canals. Somewhere along the way we stopped to listen to a guy playing the keyboard. We went through the Red Light District and had some excellent Mediterranean food right next to the fries place.
+
+==Amsterdam at blue hour was freaking beautiful. It was past 10 pm when I took these photos.==
+
+<PhotoStack
+  caption="Amsterdam a little after 10 pm"
+  folder="europe-trip/amsterdam"
+  framing={{
+    "01.jpg": { angle: 0.6 },
+    "02.jpg": { angle: 2.1 },
+    "04.jpg": { angle: 0.3 },
+  }}
+  labels={[
+    "Lights from the buildings reflected in the canal",
+    "A tram outside Amsterdam Centraal against a deep blue sky",
+    "A tram passing the illuminated Victoria Hotel at blue hour",
+    "A yellow and blue train at the station",
+  ]}
+/>
+
+It was past 11 pm by the time we got off the train at Wormerveer. There was still a little bit of blue in the sky.
+
+<PhotoStack
+  caption="The walk back to the houseboat"
+  folder="europe-trip/wormer"
+  framing={{
+    "01-warehouse.jpg": { angle: -0.85 },
+    "02-bridge.jpg": { angle: 0.35 },
+    "03-lights.jpg": { angle: 1.1 },
+  }}
+  labels={[
+    "A strip of blue sky behind a brightly lit building across the river",
+    "Red lights on the bridge reflected in the water",
+    "The lights of the houses on the opposite bank",
+  ]}
+/>
+
+==Back on the boat, Priyanka slept while Kartik and I watched Brazil play Morocco.== I do not think I could have planned a nicer evening.
+
+## Dortmund
+
+We left for Dortmund the next morning. At the Dutch border we got stuck in the longest traffic jam of the trip. All of 15 minutes. Nobody honked.
+
+I took two very important photos on the way.
+
+<PhotoStack
+  caption="The traffic jam, and a signboard I was very excited to see as a Dortmund fan"
+  folder="europe-trip/border"
+  framing={{
+    "02.jpg": { angle: -0.65 },
+  }}
+  labels={["The red stretch on Google Maps at the Dutch and German border", "The sign for Gelsenkirchen and Schalke on the Autobahn"]}
+/>
+
+My cousin came down from Bremen to meet us in Dortmund. We had a bite to eat and headed to Signal Iduna Park. I had booked the stadium tour well in advance. We walked around on our own since we could not make it in time for the guided tour.
+
+==I am a Borussia Dortmund fan. I have spent years staying up late in India watching matches being played here.== ==I walked down to the edge of the pitch and I knew exactly which goal was scored at which end.== It was surreal.
+
+<PhotoStack
+  caption="Signal Iduna Park, Dortmund"
+  folder="europe-trip/dortmund"
+  framing={{
+    "00-approach.jpg": { angle: 1.1 },
+    "01-pitch.jpg": { angle: -0.65 },
+    "03.jpg": { angle: 4.1 },
+    "04.jpg": { angle: 0.85 },
+  }}
+  labels={[
+    "The yellow roof supports of Signal Iduna Park rising above the trees at the end of the road",
+    "The stadium towering over the pavement outside the entrance",
+    "The pitch and the black and yellow stands at Signal Iduna Park",
+    "Jürgen Klopp on the screen in the Dortmund museum",
+    "The pennants from the Málaga game and the 2013 final",
+  ]}
+/>
+
+The dressing room was so ordinary. I quite liked it. In the museum I spent a lot of time looking at stuff from the Real Madrid game and my absolute favourite, the Málaga game. They even have Jürgen Klopp's broken spectacles there. Football heritage.
+
+==By the time we came out, the fan shop had shut. I went all the way to Dortmund and did not even get myself a scarf.== Next time I am going for a match.
+
+## The left side of the train
+
+Kartik dropped us at Oberhausen station. We had booked two Mini Cabins on the [Nightjet](https://www.nightjet.com/en/komfortkategorien/liegewagen.html) to Salzburg. You get your own little space to lie down in and a sliding door. I had watched enough videos to know exactly what the inside would look like.
+
+==The two of us fit in our Mini Cabins. Our trolleys travelled in a different coach.== We had to leave them on the luggage rack in the seating coach. At least we had AirTags in them.
+
+<PhotoStack
+  caption="A quick tour of the Mini Cabin and the view in Zell am See the next morning"
+  folder="europe-trip/nightjet"
+  framing={{
+    "02.jpg": { angle: 0.95 },
+  }}
+  labels={["Inside a Nightjet sleeping pod, looking across the aisle at the window", "Roofs and mountains in Zell am See"]}
+/>
+
+Our stay included a [Guest Mobility Ticket](https://www.guestmobilityticket.at/en/) for public transport in the state of Salzburg. I cancelled the train tickets I had already bought for the ride to Zell am See and got a refund.
+
+I quite liked the layout of a lot of the stations. You enter below the tracks and go up to your platform. At home I am used to climbing up a foot overbridge and then climbing down again with all my luggage.
+
+I had asked both ChatGPT and Gemini which side of the train to sit on from Salzburg to Zell am See for the best view of the Alps.
+
+==We sat on the left. The rivers were blue, everything else was green and we could see the Austrian Alps from the train. Excellent decision.==
+
+<PhotoStack
+  caption="The left side of the train from Salzburg to Zell am See"
+  folder="europe-trip/left"
+  framing={{
+    "01.jpg": { angle: 1.85 },
+  }}
+  labels={["A bridge over the river beneath the mountains", "A farmhouse and green fields on the opposite bank"]}
+/>
+
+## Zell am See
+
+==I think both of us fell in love with Zell am See the minute we stepped out of the station.== The lake is right there. It was a short walk uphill to our stay and for once the only noise on the road was that of our two trolleys on the cobblestones.
+
+Priyanka had found a little bed and breakfast called Pension Hubertus. We got talking to the lady who runs it with her husband and she upgraded us to their best room for free. Her husband had a table tennis table downstairs. I played a game with him while Priyanka watched. We also spent some time playing with their dog.
+
+We were supposed to go paragliding that afternoon. The weather was not good enough, so we postponed it by a day and took a bus to Kaprun.
+
+At the base of the dam we got into this massive open lift. You can see the tracks going straight up the side of the mountain. Another bus was waiting for us at the top.
+
+<PhotoStack
+  caption="The Lärchwand lift in Kaprun, looking up and then down"
+  folder="europe-trip/lift"
+  framing={{
+    "01.jpg": { angle: 2.8 },
+  }}
+  labels={["The tracks of the open lift going up the hillside", "Looking down from the moving lift"]}
+/>
+
+==I do not think I can do justice to the colour of the water at Mooserboden.== There was snow right next to it. It was about 10 degrees and there was hardly any wind.
+
+<PhotoStack
+  caption="The view on either side of the dam at Mooserboden"
+  folder="europe-trip/kaprun"
+  framing={{
+    "02.jpg": { angle: 2.65 },
+    "03.jpg": { angle: -0.3 },
+  }}
+  labels={["Turquoise water below a snow covered ridge", "The road along the top of the curved dam", "Looking down the valley towards the lower reservoir"]}
+/>
+
+I do not know how to explain this. You take a deep breath and you can actually feel the air going all the way into your lungs. I miss it so bad, man.
+
+We spent most of the afternoon loitering on the dam. We considered doing a nature trail but had to get back in time for the last bus.
+
+There was hardly anyone at the alpine coaster in Kaprun. I still had not got used to how empty some of these places were.
+
+==I had bought the Ray-Ban Meta glasses specifically for paragliding. By the time we got off the coaster, I had got my money's worth.==
+
+<PhotoStack
+  caption="The Maisi Flitzer and a stream we walked past in Kaprun"
+  folder="europe-trip/coaster"
+  framing={{
+    "02.jpg": { angle: -1.8 },
+  }}
+  labels={["The rails curve down the hillside towards the valley", "Clear water running past the houses in Kaprun"]}
+/>
+
+One thing we wanted to do everywhere was go to a local supermarket. We went to REWE in Germany, Albert Heijn in Amsterdam and SPAR and BILLA in Austria. We had carried some ready meals from India. In Kaprun we decided we would not buy anything.
+
+A few minutes later, Priyanka had both hands full of snacks. I was not doing too badly myself.
+
+A lot of the shops in Zell am See would shut at 6 or 7 pm. Apart from the odd pharmacy there was hardly anything open. I remember wondering what we would do if one of us had to go to the hospital.
+
+In Mumbai, if I realise late at night that I forgot to buy something, I can have it delivered to my doorstep in minutes. ==I forgot to buy it and somebody else is out on the road at that hour.==
+
+I know how much exploitation goes into making my life convenient back home. I have always known it. The person delivering my order may have to do it just to feed their family.
+
+What I found unsettling was how little I had to do differently in Zell am See. I just had to plan my day a little better so the person at the shop could go home and have a life of their own.
+
+We went back to the room, changed and walked down to the lake. ==I took some of my favourite photos of Priyanka here. It was 9:30 pm.==
+
+In Cologne I got my photo with a train in the background. In Zell am See it was Priyanka's turn. I took two photos of her with trains going past, 17 minutes apart.
+
+<PhotoStack
+  caption="Our first evening in Zell am See. I took the last photo at 10:04 pm."
+  folder="europe-trip/trains"
+  framing={{
+    "00-lake.jpg": { angle: 0.4 },
+    "01a-station.jpg": { angle: 0.55 },
+    "02-lights.jpg": { angle: -0.75 },
+    "03-reflections.jpg": { angle: 0.6 },
+  }}
+  labels={["Blue evening light over the lake and mountains at 9:28 pm", "The lights of Zell am See station below the dark hillside at 9:46 pm", "Golden light from the windows across the lake shimmering on the water", "Lights along the shore reflected in the lake below the mountains at 10:04 pm"]}
+/>
+
+## Snow and cheese noodles
+
+The next morning we took a bus up the Grossglockner High Alpine Road. I had considered driving and then decided I did not want to spend my holiday figuring out Austrian road rules. We left around 9 and got back around 5. We spent most of the day on the bus and I thoroughly enjoyed it.
+
+==At one of the stops I touched snow for the first time in my life.== Next on the list is to actually see it snow.
+
+We went up to [Kaiser-Franz-Josefs-Höhe](https://www.grossglockner.at/en/nature-experience-grossglockner/kaiser-franz-josefs-hoehe), from where you can see the Grossglockner. At 3,798 metres, it is the highest peak in Austria. We were nowhere close to the top and we were out of breath after climbing 20 or 25 steps. People a good 30 or 40 years older than us were happily walking past us.
+
+<PhotoStack
+  caption="My first handful of snow, on the way to see the Grossglockner"
+  folder="europe-trip/snow"
+  framing={{
+    "03.jpg": { angle: -4.1 },
+  }}
+  labels={["A handful of snow at a stop on the Alpine road", "Snow and clouds over the mountains", "Taking a photo of the mountains with the Fuji", "Looking down the valley from the Alpine road"]}
+/>
+
+Just after we got off the Glockner bus in Zell am See, we came across this little stream. The water was so clear. Why is it so difficult to find a place like this within walking distance of home?
+
+<figure class="photo-stack" style="margin:2rem 0">
+  <video
+    src={streamVideo}
+    poster={streamPoster.src}
+    aria-label="Clear water flowing over pebbles in Zell am See"
+    controls
+    playsinline
+    preload="metadata"
+    style="width:100%;max-width:26rem;aspect-ratio:9/16;margin:0 auto 0.5rem;border-radius:8px"
+  >
+    <track kind="captions" src={streamCaptions} srclang="en" label="English" />
+  </video>
+  <figcaption>The sound of the stream in Zell am See</figcaption>
+</figure>
+
+That evening we went for a long walk by the lake.
+
+<PhotoStack
+  caption="Our evening walk by the lake in Zell am See"
+  folder="europe-trip/lake"
+  framing={{
+    "00-path.jpg": { angle: 0.95 },
+    "01-boats.jpg": { angle: -0.65 },
+    "02-shore.jpg": { angle: -0.8 },
+    "03.jpg": { angle: 0.45 },
+  }}
+  labels={["The lakeside path curves past wooden benches under the trees", "Pedal boats and sailboats moored along the waterfront", "A narrow stretch of the path right at the water's edge", "Low clouds over the mountains across the lake"]}
+/>
+
+On our way back we decided to have cheese noodles.
+
+Boy, did they stink. I knew there was egg in them. I thought it would be subtle. Between the egg and the mountain cheese, neither of us could get through it. We asked them to pack the rest, paid the bill and left. We could not eat it later either.
+
+We had made a conscious decision to avoid Indian food on this trip. We had been doing quite well with falafel wraps, pizza and the odd cheese sandwich.
+
+==On June 16, our engagement anniversary, we had biryani.==
+
+<PhotoStack caption="The cheese noodles that led us to biryani" folder="europe-trip/dinner" labels={["Cheese noodles with fried onions"]} />
+
+The next morning we went straight back to the lake and took the ferry. I could have easily spent a few more days here.
+
+<PhotoStack
+  caption="Zell am See from the water"
+  folder="europe-trip/ferry"
+  framing={{
+    "01.jpg": { angle: -2.25 },
+    "02.jpg": { angle: 0.35 },
+    "03.jpg": { angle: -0.8 },
+  }}
+  labels={["The mountains across the lake from the ferry", "Houses on a patch of green hillside above the water", "The view along the lake under a blue sky"]}
+/>
+
+## Salzburg
+
+We took the train back to Salzburg. We had picked our hotels so we could walk to them from the station in six or seven minutes. We dropped our bags at the Cocoon, had Subway after ages and walked down to Mirabell Gardens.
+
+==By now our paragliding had been postponed three times in Zell am See. They put us in touch with someone in Salzburg. It was cloudy in Salzburg.==
+
+I was beginning to give up. The forecast for the next day was sunny, so we decided to give it one last shot.
+
+We continued our anniversary celebrations with a slice of Sachertorte and coffee. ==Café Sacher is basically their Theobroma.== :D
+
+We walked along the Salzach and then had pizza. Yes, we had dessert first.
+
+<PhotoStack caption="Sachertorte at Café Sacher, June 17" folder="europe-trip/salzburg" framing={{ "02-cake.jpg": { angle: -3.5 } }} labels={["A slice of chocolate cake and whipped cream at Café Sacher"]} />
+
+<PhotoStack
+  caption="Salzburg on our first evening"
+  folder="europe-trip/old-town"
+  framing={{
+    "02.jpg": { angle: -0.55 },
+  }}
+  labels={["Looking along the Salzach towards the old town"]}
+/>
+
+The next morning we walked past Mirabell Gardens again, crossed the river and roamed around the old town. We saw Mozart's birthplace and went in and out of shops. The ice cream at Lindt was magical.
+
+We went back to the hotel and then to the bus stop for the ride up to Gaisbergspitze.
+
+==We were finally going paragliding.==
+
+I was very nervous. The funny thing is how safe it all felt once we were in the air. You run off the side of a hill and after that the instructor takes care of everything. I was up there for about half an hour. On the way down he did a full 360 and for a brief moment it felt like the whole world was upside down.
+
+==The Ray-Bans had now paid for themselves twice.==
+
+<PhotoStack
+  caption="Taking off from Gaisberg"
+  folder="europe-trip/flight"
+  framing={{
+    "03-valley.jpg": { angle: -0.5 },
+  }}
+  labels={["The view as we leave the ground on Gaisberg, filmed through my glasses", "The view across Salzburg and the surrounding fields from Gaisberg"]}
+/>
+
+Priyanka's instructor was probably in his late sixties. He had been paragliding for 35 years. He was incredibly strong and such a sweet guy. Proper dad vibes. He dropped us back to the old town in his car.
+
+==We went and sat by the Salzach. Europeans have it good, man.== You finish work, take a mat, walk down to the river and just lie there. I could very easily get used to working from home here and going for a run by the river in the evening.
+
+<PhotoStack
+  caption="We spent the evening by the Salzach."
+  folder="europe-trip/salzach"
+  framing={{
+    "01-river.jpg": { angle: 0.55 },
+  }}
+  labels={["Sunlight on the buildings by the Salzach", "The fortress above the old town in the evening light"]}
+/>
+
+## One last day in Munich
+
+Rishabh, who had been with us in Düsseldorf and Cologne, was back in Munich. He offered to put us up at his place. Thanks to him, we saved the cost of a night at a hotel.
+
+We got off at München Ost and took a bus to his place. We freshened up and left for the Allianz Arena. It was bloody hot by now and the walk from the station to the stadium felt especially long.
+
+We did a guided tour this time. There was so much history to it that Priyanka enjoyed it too. The stadium is freaking massive. They have hung a giant red shirt just under the roof with Franz Beckenbauer's name and the number 5 on it. It looks like he is watching over Bayern.
+
+==They played the Champions League anthem as we walked through the players' tunnel towards the pitch. Goosebumps.==
+
+We got to the pitch and there was not a blade of grass on it. They were getting the stadium ready for the summer concerts. Quite a bummer.
+
+One look at the dressing room and you know Bayern is a very, very rich club. Dortmund felt a lot more human.
+
+<PhotoStack
+  caption="The Allianz Arena and Beckenbauer's number 5"
+  folder="europe-trip/bayern"
+  framing={{
+    "00-stadium.jpg": { angle: 1.1 },
+    "01-badge.jpg": { angle: 1.45 },
+    "02-shirt.jpg": { angle: 1.6 },
+  }}
+  labels={["The outside of the Allianz Arena against a clear blue sky", "The Bayern crest across the seats behind the goal", "Franz Beckenbauer's number 5 shirt under the stadium roof", "Harry Kane's number 9 shirt in the Bayern dressing room"]}
+/>
+
+And then came the trophy room. My goodness me. ==It is quite a walk from one end of the room to the other. Bayern have that many trophies.== I kept wondering what the trophy room at Real Madrid must look like.
+
+<PhotoStack
+  caption="The Bundesliga shields and Champions League cups in the Bayern trophy room"
+  folder="europe-trip/trophies"
+  framing={{
+    "00-aisle.jpg": { angle: 2.8 },
+    "02-cups.jpg": { angle: 1.25 },
+  }}
+  labels={["Two long rows of Bundesliga shields on either side of the aisle", "A close look at the names engraved on the Bundesliga shield", "The Champions League trophies Bayern won in 2001, 2013 and 2020"]}
+/>
+
+We went to Marienplatz to shop for folks back home. Rishabh joined us and got us both Lime bikes. There was a nice breeze and we had dedicated cycle lanes. For once I was supposed to be in the cycle lane.
+
+In the Englischer Garten people were jumping into the water and all you could see were heads floating past. I did not take any photos there. Priyanka got into the water, we sat around and played cards for a bit and then went to the banks of the Isar.
+
+==We had Mexican food by the river and played Monopoly and cards.== We stopped for ice cream on our way back.
+
+<PhotoStack
+  caption="Dinner by the Isar on our last evening in Munich"
+  folder="europe-trip/isar"
+  framing={{
+    "00.jpg": { angle: -1.9 },
+    "01.jpg": { angle: -1.3 },
+    "02.jpg": { angle: 2.1 },
+  }}
+  labels={["An open box of Mexican food with guacamole, tomatoes and a wedge of lime", "The view from the riverbank", "The church tower across the Isar just before dark", "Clouds over the river at sunset"]}
+/>
+
+==We had to leave for the airport at 8 the next morning. At 1 am we were still up laughing like a bunch of college roommates.==
+
+==Europe's public transportation is marvellous. We did not take a single cab in ten days.==
+
+We got to the airport on time. ==We somehow got two exit row seats for free on the flight back to Mumbai.== Again, just the two of us.
+
+==I was very happy with all that legroom :D==
