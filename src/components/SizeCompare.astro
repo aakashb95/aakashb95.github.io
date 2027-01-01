@@ -34,6 +34,19 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
 ---
 
 <figure class="size-compare" data-shape={JSON.stringify(shape)} data-places={JSON.stringify(places)}>
+  <div class="size-compare-search" role="search">
+    <input
+      type="search"
+      placeholder="Search your city or any place"
+      aria-label={`Search for a place to put ${shape.name}`}
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="search"
+    />
+    <div class="size-compare-matches" hidden></div>
+    <p class="size-compare-search-message" role="status" hidden></p>
+  </div>
   <div class="size-compare-controls">
     <div class="size-compare-picker">
       <select aria-label={`Move ${shape.name} to`}>
@@ -55,13 +68,102 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
     <p class="size-compare-hint" hidden><span>Click the map, then scroll to zoom</span></p>
   </div>
   <figcaption>
-    {caption ?? "Drag the blue shape anywhere. It stays its real size."}
+    Drag the blue shape anywhere. It stays its real size. {caption}
   </figcaption>
 </figure>
 
 <style>
   .size-compare {
     margin: 2rem 0;
+  }
+
+  .size-compare-search {
+    position: relative;
+    /* Keeps the box clear of the title bar at the top of a post. */
+    scroll-margin-top: 5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* 16px text stops iPhone Safari from zooming in when the reader starts typing. */
+  .size-compare-search input {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    appearance: none;
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .size-compare-search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .size-compare-search :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  /* Sits above the map and its buttons, which use 1000. */
+  .size-compare-matches,
+  .size-compare-search-message {
+    position: absolute;
+    z-index: 1001;
+    inset: calc(100% + 0.25rem) 0 auto;
+    margin: 0;
+    padding: 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--background);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  }
+
+  .size-compare-search-message {
+    padding: 0.75rem 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .size-compare-matches[hidden],
+  .size-compare-search-message[hidden] {
+    display: none;
+  }
+
+  /* The script creates these buttons, so Astro cannot scope them. */
+  .size-compare-matches :global(button) {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.4rem 0.7rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .size-compare-matches :global(button:hover),
+  .size-compare-matches :global(button:focus-visible) {
+    background: var(--code);
+  }
+
+  .size-compare-matches:global(.is-stale) :global(button) {
+    opacity: 0.55;
+  }
+
+  .size-compare-matches :global(small) {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
   }
 
   .size-compare-controls {
@@ -217,10 +319,145 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
 
 <script>
   import "leaflet/dist/leaflet.css";
+  import { searchPlaces, type FoundPlace } from "../lib/place-search";
   import { comparisonSentence, ringsAt, type Place, type Shape } from "../lib/size-compare";
 
   const MOVING_COLOR = "#1649b8";
   const COMPARED_COLOR = "#d9480f";
+  // iPhone Safari floats a bar above the keyboard and still counts the page under it as visible.
+  const KEYBOARD_BAR_PIXELS = 64;
+
+  interface SearchParts {
+    search: HTMLElement;
+    input: HTMLInputElement;
+    matches: HTMLElement;
+    message: HTMLElement;
+    choose: (place: FoundPlace) => void;
+  }
+
+  /** Returns a function that closes the search and drops any answer still on its way. */
+  function setUpSearch({ search, input, matches, message, choose }: SearchParts) {
+    let timer = 0;
+    let request: AbortController | undefined;
+    let chosenName = "";
+
+    const cancel = () => {
+      clearTimeout(timer);
+      request?.abort();
+      matches.classList.remove("is-stale");
+    };
+
+    const close = () => {
+      cancel();
+      matches.hidden = true;
+      message.hidden = true;
+    };
+
+    const say = (text: string) => {
+      matches.hidden = true;
+      message.textContent = text;
+      message.hidden = false;
+    };
+
+    const pick = (place: FoundPlace) => {
+      close();
+      chosenName = place.name;
+      input.value = place.name;
+      // Closes the keyboard on a phone, so the reader can see the map.
+      input.blur();
+      choose(place);
+    };
+
+    const list = (found: FoundPlace[]) => {
+      matches.replaceChildren(
+        ...found.map((place) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = place.name;
+          if (place.detail) {
+            const detail = document.createElement("small");
+            detail.textContent = place.detail;
+            button.append(detail);
+          }
+          button.addEventListener("click", () => pick(place));
+          return button;
+        })
+      );
+      message.hidden = true;
+      matches.hidden = false;
+      // A phone keyboard or the window edge can cover the last matches, so bring the box to the top.
+      const view = window.visualViewport;
+      const visibleBottom = view ? view.offsetTop + view.height : window.innerHeight;
+      if (matches.getBoundingClientRect().bottom + KEYBOARD_BAR_PIXELS > visibleBottom) {
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        search.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+      }
+    };
+
+    const find = async (pickFirst: boolean) => {
+      cancel();
+      const query = input.value.trim();
+      if (query.length < 2) return close();
+      const current = new AbortController();
+      request = current;
+      // Earlier matches stay in place, faded, so the list does not blink between letters.
+      matches.classList.add("is-stale");
+      if (matches.hidden) timer = window.setTimeout(() => say("Searching…"), 300);
+      try {
+        const found = await searchPlaces(query, current.signal);
+        if (current.signal.aborted) return;
+        cancel();
+        if (!found.length) say("No place found. Try another spelling.");
+        else if (pickFirst) pick(found[0]);
+        else list(found);
+      } catch (error) {
+        if (current.signal.aborted) return;
+        cancel();
+        console.error("Place search failed", error);
+        say("Search isn't working right now. Move the map to your place and press Drop here.");
+      }
+    };
+
+    // Wait for a pause in typing, so each word is one request and not one per letter.
+    input.addEventListener("input", () => {
+      cancel();
+      if (input.value.trim().length < 2) return close();
+      timer = window.setTimeout(() => find(false), 350);
+    });
+
+    // Coming back to the box: a finished search is ready to be replaced, an unfinished one shows its matches again.
+    input.addEventListener("focus", (event) => {
+      if (search.contains(event.relatedTarget as Node | null)) return;
+      if (input.value && input.value === chosenName) input.select();
+      else find(false);
+    });
+
+    search.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        input.focus();
+        close();
+      } else if (event.key === "Enter" && event.target === input) {
+        event.preventDefault();
+        find(true);
+      } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !matches.hidden) {
+        event.preventDefault();
+        const stops = [input, ...matches.querySelectorAll("button")];
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        const index = stops.indexOf(event.target as HTMLInputElement | HTMLButtonElement);
+        stops[(index + step + stops.length) % stops.length].focus();
+      }
+    });
+
+    // Safari does not focus a clicked button, so without this the list would close before the click lands.
+    matches.addEventListener("mousedown", (event) => event.preventDefault());
+    search.addEventListener("focusout", (event) => {
+      if (!search.contains(event.relatedTarget as Node | null)) close();
+    });
+
+    return close;
+  }
 
   async function setUp(figure: HTMLElement) {
     const { default: L } = await import("leaflet");
@@ -233,7 +470,13 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
     const picker = figure.querySelector<HTMLSelectElement>("select");
     const dropButton = figure.querySelector<HTMLButtonElement>(".size-compare-drop");
     const hint = figure.querySelector<HTMLElement>(".size-compare-hint");
+    const droppedOption = figure.querySelector<HTMLOptionElement>('option[value="dropped"]');
+    const search = figure.querySelector<HTMLElement>(".size-compare-search");
+    const searchInput = figure.querySelector<HTMLInputElement>(".size-compare-search input");
+    const matches = figure.querySelector<HTMLElement>(".size-compare-matches");
+    const searchMessage = figure.querySelector<HTMLElement>(".size-compare-search-message");
     if (!mapElement || !result || !unlockButton || !lockButton || !picker || !dropButton) return;
+    if (!droppedOption || !search || !searchInput || !matches || !searchMessage) return;
 
     // On touch screens a one-finger swipe should scroll the page, not the map,
     // so the map starts locked and the reader unlocks it on purpose.
@@ -242,7 +485,8 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
     const map = L.map(mapElement, { scrollWheelZoom: false, zoomSnap: 0.25 });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Search by <a href="https://photon.komoot.io/">Photon</a>',
     }).addTo(map);
 
     const compared = L.polygon([], { color: COMPARED_COLOR, weight: 2, dashArray: "6 4", fillOpacity: 0.15 }).addTo(
@@ -265,9 +509,23 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
       moving.setLatLngs(ringsAt(shape.rings, lat, lng));
     });
 
+    const closeSearch = setUpSearch({
+      search,
+      input: searchInput,
+      matches,
+      message: searchMessage,
+      choose: (place) => showFound(place),
+    });
+    const clearSearch = () => {
+      closeSearch();
+      searchInput.value = "";
+    };
+
     const markDropped = () => {
       compared.setLatLngs([]);
       result.textContent = `${shape.name} on your spot.`;
+      droppedOption.textContent = "Your spot";
+      clearSearch();
       picker.value = "dropped";
     };
 
@@ -337,8 +595,7 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
       });
     }
 
-    const show = (index: number) => {
-      const place = places[index];
+    const showPlace = (place: Place) => {
       moveTo(place.lat, place.lng);
       const other = place.shape && place.shape.name !== shape.name ? place.shape : undefined;
       compared.setLatLngs(other ? ringsAt(other.rings, place.lat, place.lng) : []);
@@ -346,12 +603,25 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
       if (other) bounds.extend(compared.getBounds());
       map.fitBounds(bounds, { padding: [20, 20] });
       result.textContent = comparisonSentence(shape, place);
+    };
+
+    const show = (index: number) => {
+      showPlace(places[index]);
+      clearSearch();
       picker.value = String(index);
+    };
+
+    const showFound = (place: FoundPlace) => {
+      showPlace(place);
+      droppedOption.textContent = place.name;
+      picker.value = "dropped";
     };
 
     // The reader moves the map anywhere, such as their own city, and drops the shape in the middle.
 
     const dropHere = () => {
+      // After a flick the map keeps gliding, which would leave the shape behind.
+      map.stop();
       const { lat, lng } = map.getCenter();
       moveTo(lat, lng);
       markDropped();
@@ -359,6 +629,8 @@ places.push({ name: `Back home`, lat: shape.home[0], lng: shape.home[1], shape }
 
     picker.addEventListener("change", () => show(Number(picker.value)));
     dropButton.addEventListener("click", dropHere);
+    // Touching the map means the reader has moved on, so a late answer must not move it under them.
+    mapElement.addEventListener("pointerdown", closeSearch);
     show(0);
   }
 
