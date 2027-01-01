@@ -101,6 +101,7 @@ const photos = await Promise.all(
                 width={photo.width}
                 height={photo.height}
                 alt={photo.alt}
+                fetchpriority={index < initialTiles ? "high" : undefined}
                 decoding="async"
               />
               {index >= initialTiles && (
@@ -252,7 +253,7 @@ const photos = await Promise.all(
     width: min(var(--room-x), var(--room-y) * var(--aspect, 1));
     aspect-ratio: var(--aspect, 1);
     border: 10px solid white;
-    background: var(--tone, var(--code));
+    background: var(--small, none) center / cover var(--tone, var(--code));
     box-shadow: 0 2px 16px rgb(0 0 0 / 18%);
   }
 
@@ -357,12 +358,15 @@ const photos = await Promise.all(
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const image = entry.target as HTMLImageElement;
+        // Photos already on screen go before the ones further down.
+        image.fetchPriority = entry.boundingClientRect.top < window.innerHeight ? "high" : "low";
         image.srcset = image.dataset.srcset!;
         image.removeAttribute("data-srcset");
         observer.unobserve(image);
       }
     },
-    { rootMargin: "240px 0px" }
+    // One screen ahead, so photos are usually ready before you scroll to them.
+    { rootMargin: "100% 0px" }
   );
   document.querySelectorAll(".wall img[data-srcset]").forEach((image) => tiles.observe(image));
 
@@ -371,6 +375,10 @@ const photos = await Promise.all(
     const print = find("[data-print]");
     const image = find<HTMLImageElement>("[data-image]");
     const palette = find("[data-palette]");
+    // Once a photo is open, get the ones next to it ready.
+    image.addEventListener("load", () => {
+      for (const step of [1, -1]) new Image().src = links[(current + step + links.length) % links.length].href;
+    });
     const fields = [...viewer.querySelectorAll<HTMLElement>("[data-field]")];
     let current = 0;
 
@@ -381,10 +389,14 @@ const photos = await Promise.all(
 
       print.style.setProperty("--aspect", String(Number(width) / Number(height)));
       print.style.setProperty("--tone", colours.split(" ")[0] || null);
-      // Clear the old photo first, so it never shows in the new photo's frame.
+      // Clear the old photo first, so it never shows in the new photo's frame. The small
+      // photo from the wall fills the frame until the full one arrives.
+      const tile = link.querySelector("img");
+      const small = tile?.currentSrc.startsWith("http") ? tile.currentSrc : "";
+      print.style.setProperty("--small", small ? `url("${small}")` : null);
       image.removeAttribute("src");
       image.src = link.href;
-      image.alt = link.querySelector("img")?.alt ?? "";
+      image.alt = tile?.alt ?? "";
 
       for (const field of fields) {
         field.textContent = link.dataset[field.dataset.field!] ?? "";

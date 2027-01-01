@@ -1,0 +1,18 @@
+# Built files have a hash in their name, so a changed file always gets a new URL.
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+# Chromium browsers load a page in the background when a visitor is about to open it.
+/*
+  Speculation-Rules: "/speculation-rules.json"
+
+/speculation-rules.json
+  ! Content-Type
+  Content-Type: application/speculationrules+json
+  ! Cache-Control
+  Cache-Control: public, max-age=86400

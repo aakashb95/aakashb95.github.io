@@ -87,7 +87,7 @@ const portrait =
               {labels[index] ?? `photo ${index + 1} of ${cards.length}`}
             </span>
           ) : photo.video && typeof photo.src === "string" ? (
-            <video src={photo.src} aria-label={photo.alt} muted loop playsinline preload="metadata" />
+            <video src={photo.src} aria-label={photo.alt} muted loop playsinline preload="none" />
           ) : typeof photo.src === "string" ? (
             <img src={photo.src} alt={photo.alt} loading="lazy" draggable="false" />
           ) : (
@@ -315,4 +315,17 @@ const portrait =
   );
 
   document.querySelectorAll(".gallery video").forEach((video) => playback.observe(video));
+
+  // Videos are large, so fetch a gallery's videos only when the reader is a screen away.
+  const nearby = new IntersectionObserver(
+    (entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.querySelectorAll("video").forEach((video) => (video.preload = "metadata"));
+        observer.unobserve(entry.target);
+      }
+    },
+    { rootMargin: "100% 0px" }
+  );
+  document.querySelectorAll(".gallery:has(video)").forEach((gallery) => nearby.observe(gallery));
 </script>
