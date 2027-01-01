@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import ArticleLayout from "../../../layouts/ArticleLayout.astro";
 import { formatDate, postSlug, postUrl } from "../../../lib/content";
+import { readingStats } from "../../../lib/reading";
 
 export async function getStaticPaths() {
   // Drafts get a page in local dev so they can be previewed; production builds skip them.
@@ -29,6 +30,7 @@ interface Props {
 }
 const { post, related } = Astro.props;
 const { Content, headings } = await render(post);
+const reading = readingStats(post.body ?? "", headings);
 ---
 
 <ArticleLayout
@@ -40,6 +42,7 @@ const { Content, headings } = await render(post);
   backHref="/blog/"
   backLabel="blog"
   headings={headings}
+  reading={reading}
 >
   <Content />
   {
