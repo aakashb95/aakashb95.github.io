@@ -1,4 +1,6 @@
 ---
+import { minutesFor } from "../lib/reading";
+
 interface Heading {
   depth: number;
   slug: string;
@@ -7,9 +9,14 @@ interface Heading {
 
 interface Props {
   headings: Heading[];
+  // Words per heading slug, from readingStats. Each item then shows its minutes.
+  sections?: Record<string, number>;
+  showTimeLeft?: boolean;
 }
 
+const { sections = {}, showTimeLeft = false } = Astro.props;
 const items = Astro.props.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const sectionMinutes = (slug: string) => (sections[slug] ? minutesFor(sections[slug]) : undefined);
 ---
 
 <nav class="article-toc" aria-label="Contents">
@@ -18,11 +25,15 @@ const items = Astro.props.headings.filter((heading) => heading.depth === 2 || he
     {
       items.map((heading) => (
         <li class:list={{ nested: heading.depth === 3 }}>
-          <a href={`#${heading.slug}`}>{heading.text}</a>
+          <a href={`#${heading.slug}`}>
+            <span>{heading.text}</span>
+            {sectionMinutes(heading.slug) && <span class="toc-minutes">{sectionMinutes(heading.slug)} min</span>}
+          </a>
         </li>
       ))
     }
   </ol>
+  {showTimeLeft && <p class="toc-time-left" data-time-left />}
 </nav>
 
 <details class="article-toc-mobile">
