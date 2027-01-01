@@ -1,76 +1,401 @@
 ---
 import type { ImageMetadata } from "astro";
-import { Image } from "astro:assets";
+import { getImage } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import photoDetails from "../data/photos.json";
 
-// Drop a photo into src/assets/photos/ and it shows up here, newest file name first.
-// The file name becomes the caption, so "2026-10-sf-hills.jpg" reads "sf hills".
+// Drop a photo into src/assets/photos/ and it shows up here, newest first. Name it
+// "2026-10-02-sutro-tower.jpg": the date and the description come from the file name.
+// src/data/photos.json can add more, keyed by file name. Every field is optional.
+// The repository is public, so remove the GPS location from a photo before adding it.
+interface Details {
+  alt?: string;
+  place?: string;
+  taken?: string;
+  camera?: string;
+  lens?: string;
+  settings?: string;
+  palette?: string[];
+}
+
+const details: Record<string, Details> = photoDetails;
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/photos/*.{jpg,jpeg,png,webp,avif}", {
   eager: true,
 });
-const photos = Object.entries(files)
-  .sort(([a], [b]) => b.localeCompare(a))
-  .map(([path, file]) => ({
-    image: file.default,
-    caption: path
-      .split("/")
-      .pop()!
-      .replace(/\.\w+$/, "")
-      .replace(/^[\d-]+/, "")
-      .replace(/[-_]+/g, " ")
-      .trim(),
-  }));
+
+const formatDate = (taken: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${taken.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+
+const photos = await Promise.all(
+  Object.entries(files)
+    .map(([path, file]) => {
+      const name = path.split("/").pop()!;
+      const info = details[name] ?? {};
+      const taken = info.taken ?? name.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
+      const alt =
+        info.alt ??
+        name
+          .replace(/\.\w+$/, "")
+          .replace(/^[\d-]+/, "")
+          .replace(/[-_]+/g, " ")
+          .trim();
+      return { ...info, name, taken, alt, image: file.default };
+    })
+    .sort((a, b) => b.taken.localeCompare(a.taken) || b.name.localeCompare(a.name))
+    .map(async (photo) => {
+      const { width, height } = photo.image;
+      const scale = Math.min(1, 2000 / Math.max(width, height));
+      const [tile, full] = await Promise.all([
+        getImage({ src: photo.image, widths: [400, 800], width: 800, format: "webp" }),
+        getImage({ src: photo.image, width: Math.round(width * scale), format: "webp" }),
+      ]);
+      return { ...photo, tile, full, width, height };
+    })
+);
 ---
 
-<BaseLayout title="photos" description="A few photos I like.">
+<BaseLayout title="photos" description="Some of my favourite photos, newest first.">
   <header class="page-header">
     <h1>photos</h1>
-    <p>A few photos I like.</p>
+    <p>Some of my favourite photos, newest first.</p>
   </header>
-  <div class="photo-grid">
-    {
-      photos.length === 0
-        ? import.meta.env.DEV && [1, 2, 3, 4, 5, 6].map(() => <div class="photo-placeholder">photo goes here</div>)
-        : photos.map((photo) => (
-            <figure>
-              <Image src={photo.image} alt={photo.caption} widths={[480, 960]} sizes="(min-width: 720px) 33vw, 100vw" />
-              {photo.caption && <figcaption>{photo.caption}</figcaption>}
-            </figure>
-          ))
-    }
+  {photos.length === 0 && import.meta.env.DEV && <p>Add photos to src/assets/photos/ and they will show up here.</p>}
+  <div class="wall">
+    <ul>
+      {
+        photos.map((photo, index) => (
+          <li style={{ "--rows": Math.round((photo.height / photo.width) * 50) }}>
+            <a
+              href={photo.full.src}
+              data-photo
+              data-width={photo.width}
+              data-height={photo.height}
+              data-place={photo.place}
+              data-date={
+                photo.taken &&
+                formatDate(photo.taken, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+              }
+              data-camera={[photo.camera, photo.lens].filter(Boolean).join(" · ")}
+              data-settings={photo.settings}
+              data-palette={photo.palette?.join(" ")}
+              style={{ "background-color": photo.palette?.[0] }}
+            >
+              <img
+                src={photo.tile.src}
+                srcset={photo.tile.srcSet.attribute}
+                sizes="(min-width: 900px) 33vw, 50vw"
+                width={photo.width}
+                height={photo.height}
+                alt={photo.alt}
+                loading={index < 6 ? "eager" : "lazy"}
+                decoding="async"
+              />
+              {photo.taken && (
+                <span class="stamp">
+                  {formatDate(photo.taken, { day: "numeric", month: "short", year: "numeric" })}
+                </span>
+              )}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </div>
+
+  <dialog class="viewer" aria-label="Photo viewer" data-viewer>
+    <div class="stage">
+      <div class="print" data-print><img data-image alt="" /></div>
+      <div class="side">
+        <div class="controls">
+          <span data-count></span>
+          <button type="button" data-step="-1" aria-label="Previous photo">←</button>
+          <button type="button" data-step="1" aria-label="Next photo">→</button>
+          <button type="button" data-close aria-label="Close">×</button>
+        </div>
+        <div class="card" aria-live="polite">
+          <p data-field="place"></p>
+          <p data-field="date"></p>
+          <p class="settings" data-field="camera"></p>
+          <p class="settings" data-field="settings"></p>
+          <div class="palette" data-palette aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
 </BaseLayout>
 
 <style>
-  .photo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-    gap: 1rem;
+  /* The wall breaks out of the text column and uses the width of the window. */
+  .wall {
+    --columns: 2;
+    --gap: 6px;
+    container-type: inline-size;
+    width: min(1680px, 100vw - 2rem);
+    margin-left: 50%;
     padding-bottom: 4rem;
+    transform: translateX(-50%);
   }
 
-  .photo-grid figure {
+  /* A row is 1/50 of a column's width, so each photo spans rows in proportion to
+     its height. Dense placement puts the next photo in the shortest column. */
+  .wall ul {
+    --column: calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns));
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-auto-rows: calc(var(--column) / 50);
+    grid-auto-flow: dense;
+    column-gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wall li {
+    margin: 0;
+    padding-bottom: var(--gap);
+    grid-row: span var(--rows);
+  }
+
+  .wall a {
+    position: relative;
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    background: var(--code);
+  }
+
+  .wall a:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: -3px;
+  }
+
+  .wall img {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    object-fit: cover;
+  }
+
+  .stamp {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 2.5rem 0.75rem 0.55rem;
+    background: linear-gradient(to top, rgb(0 0 0 / 55%), transparent);
+    color: white;
+    font: 0.75rem var(--mono);
+    text-align: right;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+
+  .wall a:hover .stamp,
+  .wall a:focus-visible .stamp {
+    opacity: 1;
+  }
+
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--background);
+    color: var(--text);
+  }
+
+  .stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    min-height: 100%;
+    padding: 1rem;
+  }
+
+  .print {
+    --room-x: calc(100vw - 19rem);
+    --room-y: calc(100dvh - 4rem);
+    flex: none;
+    box-sizing: content-box;
+    width: min(var(--room-x), var(--room-y) * var(--aspect, 1));
+    aspect-ratio: var(--aspect, 1);
+    border: 10px solid white;
+    background: var(--tone, var(--code));
+    box-shadow: 0 2px 16px rgb(0 0 0 / 18%);
+  }
+
+  .print img {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+  }
+
+  .side {
+    width: 15rem;
+    font: 0.8rem/1.6 var(--mono);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+  }
+
+  .controls span {
+    margin-right: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .controls button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 1.1rem var(--mono);
+    cursor: pointer;
+  }
+
+  .card {
+    padding: 1rem;
+    background: var(--code);
+  }
+
+  .card p {
     margin: 0;
   }
 
-  .photo-grid img {
-    width: 100%;
-    height: auto;
-    border: 1px solid var(--line);
+  .card .settings {
+    color: var(--muted);
   }
 
-  .photo-grid figcaption {
-    margin-top: 0.35rem;
-    color: var(--muted);
-    font-size: 0.8rem;
+  .card [data-field="date"] {
+    margin-bottom: 0.75rem;
   }
 
-  .photo-placeholder {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 4 / 3;
-    border: 1px dashed var(--line);
-    color: var(--muted);
-    font-size: 0.85rem;
+  .palette {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: 0.9rem;
+  }
+
+  .palette :global(i) {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 2px;
+  }
+
+  @media (min-width: 900px) {
+    .wall {
+      --columns: 3;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .stage {
+      flex-direction: column;
+    }
+
+    .print {
+      --room-x: calc(100vw - 3rem);
+      --room-y: calc(100dvh - 17rem);
+      border-width: 6px;
+    }
+
+    .side {
+      width: min(100%, 24rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp {
+      transition: none;
+    }
   }
 </style>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>("[data-viewer]");
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-photo]")];
+
+  if (viewer && links.length > 0) {
+    const find = <T extends HTMLElement>(selector: string) => viewer.querySelector<T>(selector)!;
+    const print = find("[data-print]");
+    const image = find<HTMLImageElement>("[data-image]");
+    const palette = find("[data-palette]");
+    const fields = [...viewer.querySelectorAll<HTMLElement>("[data-field]")];
+    let current = 0;
+
+    const show = (index: number) => {
+      current = (index + links.length) % links.length;
+      const link = links[current];
+      const { width, height, palette: colours = "" } = link.dataset;
+
+      print.style.setProperty("--aspect", String(Number(width) / Number(height)));
+      print.style.setProperty("--tone", colours.split(" ")[0] || null);
+      // Clear the old photo first, so it never shows in the new photo's frame.
+      image.removeAttribute("src");
+      image.src = link.href;
+      image.alt = link.querySelector("img")?.alt ?? "";
+
+      for (const field of fields) {
+        field.textContent = link.dataset[field.dataset.field!] ?? "";
+        field.hidden = !field.textContent;
+      }
+      palette.replaceChildren(
+        ...colours
+          .split(" ")
+          .filter(Boolean)
+          .map((colour) => {
+            const swatch = document.createElement("i");
+            swatch.style.backgroundColor = colour;
+            return swatch;
+          })
+      );
+      find("[data-count]").textContent = `${current + 1} / ${links.length}`;
+
+      for (const step of [1, -1]) new Image().src = links[(current + step + links.length) % links.length].href;
+    };
+
+    links.forEach((link, index) =>
+      link.addEventListener("click", (event) => {
+        // Leave "open in a new tab" alone.
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        show(index);
+        viewer.showModal();
+        document.documentElement.style.overflow = "hidden";
+      })
+    );
+
+    viewer.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const step = target.closest<HTMLElement>("[data-step]")?.dataset.step;
+      if (step) show(current + Number(step));
+      else if (!target.closest(".print, .card") || target.closest("[data-close]")) viewer.close();
+    });
+
+    viewer.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") show(current + 1);
+      if (event.key === "ArrowLeft") show(current - 1);
+    });
+
+    let startX = 0;
+    viewer.addEventListener("touchstart", (event) => (startX = event.touches[0].clientX), { passive: true });
+    viewer.addEventListener("touchend", (event) => {
+      const distance = event.changedTouches[0].clientX - startX;
+      if (Math.abs(distance) > 50) show(current + (distance < 0 ? 1 : -1));
+    });
+
+    // Closing returns you to the last photo you looked at, not the one you opened.
+    viewer.addEventListener("close", () => {
+      document.documentElement.style.overflow = "";
+      links[current].focus({ preventScroll: true });
+      links[current].scrollIntoView({ block: "nearest" });
+    });
+  }
+</script>
